@@ -390,7 +390,7 @@ same result in different ways:
 | `nft-compose.cc`     | `order=left\|right`, `between=none\|trim\|reduce`, `mode=auto\|general`, `jump`, `sync=<l>,<r>`, `project-out=yes\|no` | `composition`, `trim`, `reduce`    |
 | `nft-concatenate.cc` | `use-epsilon=yes\|no`                                                                                                  | `concatenation`                    |
 | `nft-apply.cc`       | `direction=forward\|backward`, `via=apply\|compose\|word\|invert`, `jump`                                              | `to_nfa`, `apply`                  |
-| `nft-project.cc`     | `keep=0\|1`, `then=none\|reduce\|minimize`                                                                             | `projection`, `reduce`, `minimize` |
+| `nft-project.cc`     | `keep=0\|1`, `then=none\|reduce\|minimize`, `report-input=no\|yes` (the input's `input_states`, `input_useful_states`) | `projection`, `reduce`, `minimize` |
 | `nft-transform.cc`   | `operation=invert\|trim\|reduce\|determinize\|remove-epsilon`                                                          | the operation                      |
 | `nft-inclusion.cc`   | `operation=included\|equivalent`, `against=reduce\|next`, `jump`                                                       | the operation                      |
 
