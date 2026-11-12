@@ -414,6 +414,15 @@ the parsing and the repetitions. A variant that cannot compute an instance
 (`via=word` of a language of more than one word) exits with status 2, an error
 of that run.
 
+`suites/nft-membership.toml` measures `Nft::is_in_lang_by_levels()` with
+`cc-programs/nft-membership.cc`. A row of its `.input` files is an NFT and one
+comma-separated decimal-symbol word per level, separated by `|`. The variants
+set `jump=repeat-symbol|no-jump`, `cycles=yes|no|auto` (the `has_epsilon_cycles`
+argument; `yes` takes the general search, `auto` asks `has_epsilon_cycle()`),
+`prefix=yes|no` and `batch=no` (one call, for instances of seconds);
+`--derive=accept` measures the membership of an accepting word of the NFT
+instead.
+
 ### Automata with BDDs on transitions
 
 `suites/bdd.toml` asks whether mata's NFTs can serve as automata whose
