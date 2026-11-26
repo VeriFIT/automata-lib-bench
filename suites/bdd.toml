@@ -65,5 +65,12 @@ jobs = 2
 # A determinization that blows up (mona's loading, complements) fails the run
 # as a memout rather than taking the machine down.
 memout = 4
-metrics = ["operation", "runtime"]
+# The standard reports have no derived solve column; analyse.py in EXP-2 sums it.
+metrics = [
+  "operation",
+  "construction",
+  "mataminterm",
+  "mataconstruction",
+  "runtime",
+]
 builds = ["cudd:3.0.0", "mata-bdd:devel", "mona:1.4-18", "mata:devel"]
