@@ -1,0 +1,6 @@
+# Is the automaton included in its projection of variable 0 (ak of a1, ..., ak,
+# see exists_complement.emp)? Always true, so the inclusion check explores the
+# whole product.
+load_automaton aut1
+aut2 = (exists aut1 0)
+incl aut1 aut2
