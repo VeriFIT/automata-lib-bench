@@ -60,7 +60,11 @@ def random_nfa(rng, width):
 
 
 def render(initial, finals, transitions):
-    lines = ["@NFA-bits", "%Initial " + " ".join(f"q{s}" for s in initial), "%Final " + " ".join(f"q{s}" for s in finals)]
+    lines = [
+        "@NFA-bits",
+        "%Initial " + " ".join(f"q{s}" for s in initial),
+        "%Final " + " ".join(f"q{s}" for s in finals),
+    ]
     for src, cube, tgt in transitions:
         guard = " & ".join(("" if positive else "!") + f"a{var}" for var, positive in cube)
         lines.append(f"q{src} ({guard}) q{tgt}")
