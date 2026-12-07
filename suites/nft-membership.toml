@@ -1,0 +1,38 @@
+# NFT membership: the empty has_epsilon_cycles=false fast path and the deduplicating general path as its oracle.
+# Each .input row is an .mata file, then one comma-separated decimal-symbol word per level separated by '|'.
+# The ambiguous family is 0 -a-> {1,2}, 1 -a-> 0, 2 -a-> 0 on levels 0,1,1, rejecting a^n b on both tracks.
+
+[defaults]
+builds = ["HEAD"]
+timeout = 30
+jobs = 3
+repeat = 3
+metrics = ["operation", "runtime"]
+
+[experiment.nft-membership]
+program = "cc-programs/nft-membership.cc"
+variants = { fast = "--jump=repeat-symbol", no-jump = "--jump=no-jump", general = "--cycles=yes" }
+inputs = ["inputs/nft-membership.input"]
+
+[experiment.nft-membership-prefix]
+extends = "nft-membership"
+variants = { fast = "--jump=repeat-symbol --prefix=yes", no-jump = "--jump=no-jump --prefix=yes", general = "--cycles=yes --prefix=yes" }
+inputs = ["inputs/nft-membership-prefix.input"]
+
+[experiment.nft-membership-webapp]
+extends = "nft-membership"
+variants = { fast = "--jump=no-jump --cycles=auto --derive=accept", general = "--jump=no-jump --cycles=yes --derive=accept" }
+inputs = ["inputs/nft-membership-webapp.input"]
+
+[experiment.nft-membership-webapp-reject]
+extends = "nft-membership"
+variants = { fast = "--cycles=auto", no-jump = "--jump=no-jump --cycles=auto", general = "--cycles=yes" }
+inputs = ["inputs/nft-membership-webapp-reject.input"]
+
+# Single calls prevent adaptive batches from multiplying a multi-second baseline runtime. The n=28 rejection is
+# deliberately a 10-second baseline timeout; its status is reported, not turned into a synthetic time ratio.
+[experiment.nft-membership-timeout]
+extends = "nft-membership"
+variants = { fast = "--batch=no", general = "--batch=no --cycles=yes" }
+inputs = ["inputs/nft-membership-timeout.input"]
+timeout = 10
