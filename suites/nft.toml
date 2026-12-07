@@ -84,6 +84,11 @@ program = "cc-programs/nft-project.cc"
 variants = { domain = "--keep=0", range = "--keep=1", range-reduce = "--keep=1 --then=reduce", range-minimize = "--keep=1 --then=minimize" }
 inputs = "benchmarks/nfa-bench/benchmarks/nft/*/projection/*.mata"
 
+# Optional input diagnostics; use the ordinary nft-project variants for performance comparisons.
+[experiment.nft-project-input-stats]
+extends = "nft-project"
+variants = { domain = "--keep=0 --report-input=yes", range = "--keep=1 --report-input=yes" }
+
 # One operation each on the NFTs of replace operations, one NFT per file.
 [experiment.nft-invert]
 program = "cc-programs/nft-transform.cc"
