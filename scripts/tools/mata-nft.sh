@@ -4,7 +4,7 @@
 # mata::nft::JumpMode of every operation (mata's default, or z3-noodler's).
 
 subject=subjects/mata
-runs="emp"
+runs="emp matasc"
 
 build() {
     local build="$outdir/mata-build" prefix="$outdir/prefix"

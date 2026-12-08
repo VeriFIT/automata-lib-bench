@@ -1,0 +1,5 @@
+; Emptiness of the intersection of every input automaton.
+(mata-script "0.1.0" :profile core)
+(declare-inputs automata (List Nfa))
+(define result (time "operation" (list:reduce nfa:intersection automata)))
+(check "result" (nfa:language-empty? result))

@@ -4,7 +4,7 @@
 # binary contains that revision in full and nothing is installed system-wide.
 
 subject=subjects/mata
-runs="emp cc"
+runs="emp matasc cc"
 
 build() {
     local build="$outdir/mata-build" prefix="$outdir/prefix"

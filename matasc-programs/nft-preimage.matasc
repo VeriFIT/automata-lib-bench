@@ -1,0 +1,12 @@
+; The preimage of a language under a transducer: the image under its inverse.
+(mata-script "0.1.0" :profile core :requires (transducers))
+; Most operations on these transducers take microseconds: time them as bench::measure_auto does.
+(set-option :time-repeat "auto")
+(declare-input transducer Nft)
+(declare-input language Nft)
+; The language operand is written as its identity transducer: its words are its input tape.
+(define words (nft:to-nfa (nft:project-to language (list 0))))
+(define result (time "operation" (nft:apply (nft:invert-levels transducer) words)))
+(check "result" (nft:language-empty? result))
+(echo (concat "states: " (to-string (nft:number-of-states result))))
+(echo (concat "transitions: " (to-string (nft:number-of-transitions result))))

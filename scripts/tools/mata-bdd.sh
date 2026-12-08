@@ -4,7 +4,7 @@
 # the harness' own reader: it must not mintermize.
 
 subject=subjects/mata
-runs="emp"
+runs="emp matasc"
 
 build() {
     local build="$outdir/mata-build" prefix="$outdir/prefix"

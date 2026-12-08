@@ -2,7 +2,7 @@
 # VeriFIT/mata-comparison-brics, a Java/maven project that also holds automatalib's.
 
 subject=subjects/mata-comparison-brics
-runs="emp"
+runs="emp matasc"
 
 build() {
     local jar_name=brics-emp-interpreter
@@ -49,7 +49,13 @@ program=\$1
 shift
 # The interpreter fails on blank and comment lines: it reads a copy without them.
 cleaned=\$(mktemp)
-trap 'rm -f "\$cleaned"' EXIT
+translated=\$(mktemp)
+trap 'rm -f "\$cleaned" "\$translated"' EXIT
+# A Mata Script program runs as the .emp program it translates to.
+if [[ \$program == *.matasc ]]; then
+    "$rootdir/scripts/matasc_to_emp.sh" "$python" "\$program" >"\$translated"
+    program=\$translated
+fi
 while IFS= read -r line || [ -n "\$line" ]; do
     read -r first second _ <<< "\${line//[()=]/ }"
     case \$first in ''|'#'*) continue;; esac

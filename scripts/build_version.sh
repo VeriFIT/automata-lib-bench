@@ -13,7 +13,7 @@
 # under 'build/versions/<subject>/<slug>/src' and every tool builds from there
 # into its own directory, so revisions and tools never clobber each other.
 #
-# Result: bin/<tool>-<slug>, run as '<binary> <program.emp> [options] <automaton>...'.
+# Result: bin/<tool>-<slug>, run as '<binary> <program.emp|.matasc> [options] <automaton>...'.
 # With '--program cc-programs/<name>.cc' also
 # 'build/versions/<subject>/<slug>/<tool>/programs/<name>', that C++ benchmark
 # program linked against the revision's libmata.
@@ -22,7 +22,7 @@
 #
 # 'scripts/tools/<tool>.sh' is sourced and sets:
 #   subject=<git repository below the root | pypi:<package> | tarball:<url with {rev}>>
-#   runs="<program kinds the tool runs: emp, cc>"
+#   runs="<program kinds the tool runs: emp, matasc, cc>"
 #   build() { ...; }   builds $binary
 # build() sees: $worktree (the checkout of the revision, or the unpacked
 # tarball; empty for pypi), $outdir (kept between builds of this tool and

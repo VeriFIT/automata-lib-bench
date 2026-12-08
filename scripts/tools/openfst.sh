@@ -9,7 +9,7 @@
 # adds, whatever the build mode.
 
 subject="tarball:https://www.openfst.org/twiki/pub/FST/FstDownload/openfst-{rev}.tar.gz"
-runs="emp"
+runs="emp matasc"
 
 build() {
     local build="$outdir/openfst-build" prefix="$outdir/prefix"

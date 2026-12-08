@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Runs benchmark experiments: programs on inputs, measured on builds of tools.
 
-An experiment runs one or more programs (an .emp program, interpreted by every
-build, or a C++ program cc-programs/<name>.cc, compiled against every build),
+An experiment runs one or more programs (an .emp or a Mata Script .matasc program,
+interpreted by every build, or a C++ program cc-programs/<name>.cc, compiled
+against every build),
 optionally in several variants (extra arguments), on input lists, for one or
 more builds ('<tool>:<rev>'). Every (build, program, variant) is one pycobench
 method, so all of them are measured on exactly the same inputs into one table,
@@ -87,6 +88,8 @@ class Experiment:
 @dataclass
 class Suites:
     experiments: dict = field(default_factory=dict)
+    # Every experiment of the included suites, also those 'only' leaves out: what 'extends' may name.
+    bases: dict = field(default_factory=dict)
     build_sets: dict = field(default_factory=dict)
     files: list = field(default_factory=list)
 
@@ -146,6 +149,9 @@ def load_suite(path, suites, outer=(), stack=()):
         for name, experiment in included.experiments.items():
             if only is None or name in only:
                 add_experiment(suites, experiment, where)
+            suites.bases.setdefault(name, experiment)
+        for name, experiment in included.bases.items():
+            suites.bases.setdefault(name, experiment)
         suites.build_sets.update(included.build_sets)
         suites.files += [f for f in included.files if f not in suites.files]
 
@@ -169,11 +175,11 @@ def add_experiment(suites, experiment, where):
 
 def resolve_extends(suites, name, seen=()):
     """The table of experiment @name with what it extends filled in."""
-    experiment = suites.experiments[name]
+    experiment = suites.experiments.get(name) or suites.bases[name]
     parent = experiment.table.get("extends")
     if parent is None:
         return dict(experiment.table)
-    if parent not in suites.experiments:
+    if parent not in suites.experiments and parent not in suites.bases:
         die(f"{experiment.source}: experiment '{name}' extends unknown experiment '{parent}'")
     if parent in seen:
         die(f"{experiment.source}: experiment '{name}' is part of an 'extends' cycle")
@@ -207,6 +213,22 @@ def as_list(value):
     return value if isinstance(value, list) else [value]
 
 
+# The kinds of program, by suffix: interpreted by every tool (.emp, .matasc) or compiled against mata (.cc).
+PROGRAM_KINDS = {".emp": "emp", ".matasc": "matasc", ".cc": "cc"}
+
+
+def program_kind(path):
+    return PROGRAM_KINDS.get(Path(path).suffix)
+
+
+def program_label(program, programs):
+    """The part of a method's name that tells its program: the stem, or also the kind where two programs share it."""
+    stem = Path(program).stem
+    if sum(Path(p).stem == stem for p in programs) > 1:
+        return f"{stem}-{program_kind(program)}"
+    return stem
+
+
 def make_plan(name, source, table, defaults, cli_settings, cli_specs, build_sets):
     where = f"{source} [experiment.{name}]"
     if "program" in table and "programs" in table:
@@ -217,10 +239,10 @@ def make_plan(name, source, table, defaults, cli_settings, cli_specs, build_sets
             die(f"{where}: a program is a path, not {program!r}")
         if not (ROOT / program).is_file():
             die(f"{where}: no such program: {program}")
-        if Path(program).suffix not in (".emp", ".cc"):
-            die(f"{where}: {program} is neither an .emp nor a .cc program")
-    stems = [Path(p).stem for p in programs]
-    if len(set(stems)) < len(stems):
+        if program_kind(program) is None:
+            die(f"{where}: {program} is neither an .emp, a .matasc nor a .cc program")
+    labels = [program_label(p, programs) for p in programs]
+    if len(set(labels)) < len(labels):
         die(f"{where}: two programs share a name: {', '.join(programs)}")
 
     variants = {}
@@ -231,7 +253,11 @@ def make_plan(name, source, table, defaults, cli_settings, cli_specs, build_sets
         if isinstance(args, dict):
             # { args = "...", tools = [...] }: a variant only some tools take, e.g. an option of one library.
             tools = args.get("tools")
-            if set(args) - {"args", "tools"} or not isinstance(tools, list) or not all(isinstance(t, str) for t in tools):
+            if (
+                set(args) - {"args", "tools"}
+                or not isinstance(tools, list)
+                or not all(isinstance(t, str) for t in tools)
+            ):
                 die(f"{where}: variant '{variant}' is arguments or {{ args = ..., tools = [...] }}, not {args!r}")
             variant_tools[variant] = tuple(tools)
             args = args.get("args", [])
@@ -385,9 +411,10 @@ def input_arity(paths, where):
 
 
 def program_in_input(paths):
-    """Whether the inputs name the program in their first column."""
+    """The kind of the program the inputs name in their first column, or None when they name none."""
     first = (ROOT / paths[0]).read_text().split("\n", 1)[0].split(";")[0]
-    return first.endswith(".emp")
+    kind = program_kind(first)
+    return kind if kind in ("emp", "matasc") else None
 
 
 # === Builds ===
@@ -604,12 +631,13 @@ class Method:
 
 
 def methods_of(plan, builds, in_input):
+    """@in_input: the kind of the program the inputs name, or None."""
     programs = plan.programs or [""]
     methods = []
     for build, program, (variant, args) in itertools.product(builds, programs, plan.variants.items()):
         if variant in plan.variant_tools and build.tool.name not in plan.variant_tools[variant]:
             continue
-        kind = "cc" if program.endswith(".cc") else "emp"
+        kind = program_kind(program) if program else in_input
         if kind not in build.tool.runs:
             die(
                 f"{plan.source} [experiment.{plan.name}]: tool '{build.tool.name}' does not run "
@@ -617,7 +645,7 @@ def methods_of(plan, builds, in_input):
             )
         name = build.method
         if len(programs) > 1:
-            name += f".{Path(program).stem}"
+            name += f".{program_label(program, programs)}"
         if variant:
             name += f".{variant}"
         methods.append(Method(name, build, program, variant, args))
@@ -765,7 +793,7 @@ def describe(plan, resolver):
         print("  methods:  <no builds: give them on the command line>")
         return
     builds = resolver.resolve(plan.specs, where)
-    for method in methods_of(plan, builds, first[0].endswith(".emp")):
+    for method in methods_of(plan, builds, program_kind(first[0]) if program_kind(first[0]) != "cc" else None):
         print(
             f"  method:   {method.name} = {method.build.tool.name}:{method.build.rev} "
             f"{method.program or '<input>'} {' '.join(method.args)}".rstrip()
@@ -795,7 +823,7 @@ def parse_args():
         "--program",
         action="append",
         default=[],
-        help="ad hoc experiment: program to run (.emp or cc-programs/*.cc); repeatable",
+        help="ad hoc experiment: program to run (.emp, .matasc or cc-programs/*.cc); repeatable",
     )
     parser.add_argument(
         "-i",

@@ -1,0 +1,98 @@
+# The experiments of nft-libs.toml with their programs written in Mata Script (matasc-programs/nft-*.matasc), run
+# also by mata's own command line (mata-script). Every other library runs the scripts through the harness
+# interpreters, which implement the portable core of Mata Script. The scripts time their operation with
+# (set-option :time-repeat "auto"), as the .emp interpreters time theirs; unlike the .emp runs, the emptiness check of
+# the result is not part of 'operation'.
+#
+#   scripts/bench.py suites/nft-libs-matasc.toml --fetch-from ../mata
+#   scripts/bench.py suites/nft-libs-matasc.toml --only compose-pair-matasc mata-script:devel mata-nft:devel
+
+include = [{ path = "nft-libs.toml", only = [] }]
+
+[defaults]
+timeout = 60
+memout = 8
+jobs = 2
+metrics = ["operation", "maxrss", "runtime"]
+family = 'benchmarks/nft/(.+?)/(?:composition|apply_|projection)'
+builds = ["@compiled-matasc"]
+
+[builds]
+compiled-matasc = ["@compiled", "mata-script:devel"]
+everything-matasc = ["@everything", "mata-script:devel"]
+
+[experiment.compose-pair-matasc]
+extends = "compose-pair"
+program = "matasc-programs/nft-compose.matasc"
+
+[experiment.compose-replace-matasc]
+extends = "compose-replace"
+program = "matasc-programs/nft-compose.matasc"
+
+[experiment.compose-noodlify-matasc]
+extends = "compose-noodlify"
+program = "matasc-programs/nft-compose.matasc"
+
+[experiment.compose-sequence-matasc]
+extends = "compose-sequence"
+program = "matasc-programs/nft-compose-sequence.matasc"
+
+[experiment.image-matasc]
+extends = "image"
+program = "matasc-programs/nft-image.matasc"
+
+[experiment.image-literal-matasc]
+extends = "image-literal"
+program = "matasc-programs/nft-image.matasc"
+
+[experiment.preimage-matasc]
+extends = "preimage"
+program = "matasc-programs/nft-preimage.matasc"
+
+[experiment.preimage-literal-matasc]
+extends = "preimage-literal"
+program = "matasc-programs/nft-preimage.matasc"
+
+[experiment.domain-matasc]
+extends = "domain"
+program = "matasc-programs/nft-domain.matasc"
+
+[experiment.range-matasc]
+extends = "range"
+program = "matasc-programs/nft-range.matasc"
+
+[experiment.invert-matasc]
+extends = "invert"
+program = "matasc-programs/nft-invert.matasc"
+
+[experiment.trim-matasc]
+extends = "trim"
+program = "matasc-programs/nft-trim.matasc"
+
+[experiment.union-matasc]
+extends = "union"
+program = "matasc-programs/nft-union.matasc"
+
+[experiment.concat-matasc]
+extends = "concat"
+program = "matasc-programs/nft-concat.matasc"
+
+[experiment.fado-compose-pair-matasc]
+extends = "fado-compose-pair"
+program = "matasc-programs/nft-compose.matasc"
+builds = ["@everything-matasc"]
+
+[experiment.fado-image-matasc]
+extends = "fado-image"
+program = "matasc-programs/nft-image.matasc"
+builds = ["@everything-matasc"]
+
+[experiment.fado-preimage-matasc]
+extends = "fado-preimage"
+program = "matasc-programs/nft-preimage.matasc"
+builds = ["@everything-matasc"]
+
+[experiment.fado-domain-matasc]
+extends = "fado-domain"
+program = "matasc-programs/nft-domain.matasc"
+builds = ["@everything-matasc"]

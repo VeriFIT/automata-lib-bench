@@ -1,0 +1,4 @@
+; Determinization of an automaton.
+(mata-script "0.1.0" :profile core)
+(declare-input automaton Nfa)
+(define result (time "operation" (nfa:determinize automaton)))

@@ -8,7 +8,7 @@
 # the binary links libcudd statically.
 
 subject="tarball:https://github.com/ivmai/cudd/archive/refs/tags/cudd-{rev}.tar.gz"
-runs="emp"
+runs="emp matasc"
 
 build() {
     local build="$outdir/cudd-build" prefix="$outdir/prefix"

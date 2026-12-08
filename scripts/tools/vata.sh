@@ -8,7 +8,7 @@
 # statically.
 
 subject=subjects/libvata
-runs="emp"
+runs="emp matasc"
 
 build() {
     local build="$outdir/vata-build" prefix="$outdir/prefix"

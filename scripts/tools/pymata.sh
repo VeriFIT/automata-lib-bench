@@ -1,7 +1,7 @@
 # pymata: pyinterpret's MataEngine on the revision's Python bindings.
 
 subject=subjects/mata
-runs="emp"
+runs="emp matasc"
 
 build() {
     local venv="$outdir/venv"

@@ -18,3 +18,7 @@ inputs = { glob = "benchmarks/nfa-bench/benchmarks/nfa/bool_comb/cox/*-lhs.mata"
   "{stem}-lhs.mata",
   "{stem}-rhs.mata",
 ] }
+
+[experiment.inclusion-matasc]
+extends = "inclusion"
+program = "matasc-programs/automata_inclusion.matasc"
