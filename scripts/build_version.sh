@@ -27,7 +27,7 @@
 # build() sees: $worktree (the checkout of the revision, or the unpacked
 # tarball; empty for pypi), $outdir (kept between builds of this tool and
 # slug), $binary, $rev, $commit (the version for pypi and tarball subjects),
-# $build_mode, $jobs, $rootdir,
+# $build_mode, $jobs, $rootdir, $parsing_mata_rev, $nft_parsing_mata_rev,
 # $harness (the interpreters' repository), and the helpers die(),
 # libmata_prefix(), libmata_python() and install_mata_bindings(). A tool that
 # runs 'cc' installs libmata into $outdir/prefix.
@@ -88,6 +88,8 @@ load_tool() {
 # libmata (C++) or install its bindings (Python) only to parse and mintermize,
 # so it is pinned rather than compared.
 parsing_mata_rev=v1.32.45-dev.57
+# The one the transducer tools read theirs with: '<eps>' needs mata f4adcabd.
+nft_parsing_mata_rev=v1.32.45-dev.333
 
 # Checks revision <rev> of subjects/mata out for the helpers below, into
 # 'build/versions/mata/lib-<rev>', and prints that directory and the commit.

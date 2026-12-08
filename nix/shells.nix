@@ -65,9 +65,11 @@
                     jdk21_headless
                     maven
                     dotnet-sdk_8
-                    # MONA's configure (scripts/tools/mona.sh) checks for them.
+                    # MONA's configure (scripts/tools/mona.sh) checks for them;
+                    # foma (scripts/tools/foma.sh) needs them and zlib.
                     flex
                     bison
+                    zlib
 
                     git
                     jujutsu

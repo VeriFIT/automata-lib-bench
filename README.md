@@ -118,6 +118,7 @@ memout = 8                  # GB per instance (default: none)
 pin = true                  # one physical core per job
 build_mode = "Release"      # or RelWithDebInfo, Debug
 metrics = ["runtime"]       # the columns the report compares the methods on
+family = 'nft/([^/]+)/'     # also report per family: the one group of this regex in the instance name
 builds = ["v1.32.32=old", "devel=new"]
 
 [builds]                    # named sets, used as "@tools" here or on the command line
@@ -138,6 +139,12 @@ inputs = "inputs/bench-double-bool-comb-cox.input"
 program = "cc-programs/minimize.cc"
 variants = { brzozowski = "--algorithm=brzozowski", hopcroft = "--algorithm=hopcroft" }
 inputs = "inputs/bench-regexps_union.input"
+
+[experiment.compose]
+program = "emp-programs/nft-compose.emp"
+# A variant some tools only take: the others run just 'default'.
+variants = { default = "", noodler = { args = "--jump=no-jump", tools = ["mata-nft"] } }
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/composition/pair/*.mata"
 
 [experiment.det-vs-det-min]
 programs = ["emp-programs/determinize.emp", "emp-programs/determinize-minimize.emp"]
@@ -226,6 +233,10 @@ Java or a .NET library is added exactly like a C++ one. `just tools` lists them:
 | `mata-bdd`     | `subjects/mata`                  | emp     | the C++ interpreter on that revision's NFTs used as automata with BDDs on transitions (no concatenation, minimization) |
 | `cudd`         | `tarball:` CUDD releases         | emp     | the C++ interpreter on symbolic NFAs with CUDD BDDs on transitions (no concatenation, minimization)                    |
 | `mona`         | `tarball:` MONA tags, commits    | emp     | the C++ interpreter on MONA's DFA library (no concatenation)                                                           |
+| `mata-nft`     | `subjects/mata`                  | emp     | the transducer interpreter on that revision's NFTs (`--jump=repeat-symbol\|no-jump`)                                   |
+| `openfst`      | `tarball:` OpenFst releases      | emp     | the transducer interpreter on OpenFst (`StdVectorFst`, every weight One)                                               |
+| `foma`         | `tarball:` foma commits          | emp     | the transducer interpreter on foma (`--minimal=no\|yes`)                                                               |
+| `fado-nft`     | `pypi:fado`                      | emp     | `pyinterpret`'s `FadoNftEngine` on FAdo's SFTs                                                                         |
 
 An operation a library lacks makes the instance fail (ERR) instead of being
 skipped. The Java and .NET interpreters read explicit alphabets only, so their
@@ -422,6 +433,43 @@ argument; `yes` takes the general search, `auto` asks `has_epsilon_cycle()`),
 `prefix=yes|no` and `batch=no` (one call, for instances of seconds);
 `--derive=accept` measures the membership of an accepting word of the NFT
 instead.
+
+### Transducer libraries
+
+`suites/nft-libs.toml` compares transducer libraries on the same `.emp`
+programs (`emp-programs/nft-*.emp`): `compose`, `composeall` (a chain, folded
+from the left), `image l t`, `preimage t l` (a language given as its identity
+NFT), `domain`, `range`, `invert`, `trim`, `union`, `concat`, each followed by
+`is_empty`. They run on every family of `benchmarks/nft`: the operands z3-noodler
+composes and applies (replace operations, `noodlify_for_transducer()`), and the
+parametric families (alphabets of up to 65536 symbols, the n-th symbol from the
+end, chains of `replace_all`, growing languages). The interpreter
+(`interpreter/nft_interpreter.h` of the harness) times each operation itself,
+repeated when shorter than 10 ms, as its name and as `operation`; `result`
+(emptiness) is cross-checked. `states`/`transitions` are in each library's own
+form, so they are not comparable: mata counts the states between the tapes.
+
+| tool       | transducer                                        | differences in work from mata                                                                                         |
+| ---------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `mata-nft` | mata's NFT, one level per tape                    | variant `noodler` (`--jump=no-jump`) takes z3-noodler's fast composition and application                              |
+| `openfst`  | `StdVectorFst`, arcs read a pair of labels        | one start state; Compose sorts the right operand lazily and trims; image/preimage compose then project                |
+| `foma`     | `struct fsm`, arcs read a pair of symbols         | compose determinizes and prunes its operands (blows up on `symbol_from_end_nondet`); `--minimal=yes` also minimizes   |
+| `fado-nft` | `SFT` (Python), languages as `NFA`                | image builds every pair of states up front; slow, so its experiments (`fado-*`) run on the webapp family only         |
+
+The libraries but mata read the NFTs through the pinned libmata
+(`nft_parsing_mata_rev` in `scripts/build_version.sh`), as transducers whose
+transitions read a pair of symbols; NFTs of more than two tapes are rejected.
+The report adds box plots and, by the suite's `family` regular expression,
+summaries and box plots per benchmark family:
+
+```shell
+scripts/bench.py suites/nft-libs.toml --fetch-from ../mata                # mata, OpenFst, foma
+scripts/bench.py suites/nft-libs.toml --only fado-compose-pair,fado-image  # with FAdo
+```
+
+Not covered: awali's transducers (its tarball host was unreachable),
+Automata.NET's symbolic transducers (VeriFIT's fork keeps only the automata),
+and the BDD-based libraries (MONA, SPOT), a separate work package.
 
 ### Automata with BDDs on transitions
 
