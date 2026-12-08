@@ -572,10 +572,15 @@ builds share) the report holds
   score when a `--timeout` is given,
 - `pairwise-<metric>.{md,tex,csv}` -- per build against the baseline: instances
   only one of them finished, how often it is faster, and the
-  median/geomean/min/max speed-up where both finished,
+  median/min/max/total speed-up where both finished,
 - `scatter-<metric>-<baseline>-vs-<build>.{pdf,png}` -- log-log scatter plot,
   with the runs that produced no measurement drawn on the border lines,
 - `cactus-<metric>.{pdf,png}` -- instances finished within a time limit,
+- `box-<metric>.{pdf,png}` -- the distribution of the metric per build, over
+  the instances it finished,
+- with the suite setting `family` (`--family <regex>` of `scripts/report.sh`):
+  `summary-<metric>-by-family.{md,tex,csv}` and `box-<metric>-by-family.{pdf,png}`,
+  the same per family of instances,
 - `disagreements.csv` -- instances on which the builds reported different
   answers, when there are any.
 
