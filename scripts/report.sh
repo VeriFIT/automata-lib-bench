@@ -5,8 +5,9 @@
 # Takes either a result .csv written by scripts/run_pyco.sh, or a directory
 # below 'results/data' (then every .csv in it is reported, newest first). The
 # report lands next to the .csv in '<csv-without-extension>-report': summary and
-# pairwise tables as .csv/.md/.tex, a cactus plot, and one scatter plot per
-# measured build against the baseline.
+# pairwise tables as .csv/.md/.tex, a cactus plot, box plots, and one scatter
+# plot per measured build against the baseline; with --family also the
+# summary table and box plots per family of instances.
 #
 # scripts/bench.py calls this at the end of every experiment; call it
 # directly to re-report an old run, or to report a different metric.
@@ -36,6 +37,8 @@ usage() {
         echo "  -o|--output-dir <dir>       write the report here instead of next to the .csv"
         echo "  -F|--formats <a,b>          figure formats [default=pdf,png]"
         echo "  --title <text>              title of the figures"
+        echo "  --family <regex>            group the instances by the one group of <regex>,"
+        echo "                              searched for in their names"
     } >&2
 }
 
@@ -77,6 +80,10 @@ while [ $# -gt 0 ]; do
             ;;
         --title)
             plot_args+=(--title "$2")
+            shift 2
+            ;;
+        --family)
+            plot_args+=(--family "$2")
             shift 2
             ;;
         -*)

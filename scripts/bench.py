@@ -52,6 +52,9 @@ SETTINGS = {
     "build_mode": (str, "Release"),
     # The columns the report compares the methods on.
     "metrics": (list, ["runtime"]),
+    # A regular expression whose one group, searched for in an instance's name (its first input's path), names the
+    # family the report also groups the instances by.
+    "family": (str, None),
 }
 KIND_NAMES = {int: "an integer", bool: "true or false", str: "a string", list: "a list of metric names"}
 EXPERIMENT_KEYS = {"description", "extends", "program", "programs", "variants", "inputs", "builds"}
@@ -194,6 +197,7 @@ class Plan:
     description: str
     programs: list  # paths relative to the root; [] when the inputs name the program
     variants: dict  # name -> [args]; {"": []} for none
+    variant_tools: dict  # name -> the tools a variant runs on, for the variants not run on every tool
     inputs: list  # (name, path or generator table)
     specs: list
     settings: dict
@@ -220,9 +224,17 @@ def make_plan(name, source, table, defaults, cli_settings, cli_specs, build_sets
         die(f"{where}: two programs share a name: {', '.join(programs)}")
 
     variants = {}
+    variant_tools = {}
     for variant, args in table.get("variants", {}).items():
         if not NAME.fullmatch(variant):
             die(f"{where}: variant name '{variant}' is not [A-Za-z0-9_.-]+")
+        if isinstance(args, dict):
+            # { args = "...", tools = [...] }: a variant only some tools take, e.g. an option of one library.
+            tools = args.get("tools")
+            if set(args) - {"args", "tools"} or not isinstance(tools, list) or not all(isinstance(t, str) for t in tools):
+                die(f"{where}: variant '{variant}' is arguments or {{ args = ..., tools = [...] }}, not {args!r}")
+            variant_tools[variant] = tuple(tools)
+            args = args.get("args", [])
         args = shlex.split(args) if isinstance(args, str) else args
         if not isinstance(args, list) or not all(isinstance(a, str) and a.split() == [a] for a in args):
             die(f"{where}: variant '{variant}' must be arguments without whitespace, not {args!r}")
@@ -277,6 +289,7 @@ def make_plan(name, source, table, defaults, cli_settings, cli_specs, build_sets
         table.get("description", ""),
         programs,
         variants or {"": []},
+        variant_tools,
         inputs,
         expand_sets(specs, build_sets, where),
         settings,
@@ -594,6 +607,8 @@ def methods_of(plan, builds, in_input):
     programs = plan.programs or [""]
     methods = []
     for build, program, (variant, args) in itertools.product(builds, programs, plan.variants.items()):
+        if variant in plan.variant_tools and build.tool.name not in plan.variant_tools[variant]:
+            continue
         kind = "cc" if program.endswith(".cc") else "emp"
         if kind not in build.tool.runs:
             die(
@@ -720,6 +735,7 @@ def run_plan(plan, run_dir, resolver, builder, args, suite_files):
                     "--title",
                     plan.name,
                     *itertools.chain.from_iterable(("--metric", m) for m in settings["metrics"]),
+                    *(("--family", settings["family"]) if settings["family"] else ()),
                     os.path.relpath(table, ROOT),
                 ],
                 cwd=ROOT,
