@@ -248,6 +248,12 @@ the shell rooted (e.g. with nix-direnv) to keep them from being collected.
 `mata-bdd`, `cudd` and `mona` read bitvector inputs (`@NFA-bits`) only, keeping
 every transition's formula (see _Automata with BDDs on transitions_).
 
+Every library runs on the allocator it uses by default. mata is built with
+mimalloc, its default (`MATA_USE_MIMALLOC`), and its C++ interpreters and
+programs link mata's CMake package, which brings mimalloc along with the static
+`libmata`. The other C and C++ libraries keep glibc's malloc, also those whose
+interpreters read their inputs with `libmata`.
+
 A subject is a git repository (`subjects/<name>`, revisions are tags, branches
 and commits), `pypi:<package>` (revisions are versions), or `tarball:<url>`
 (revisions are versions put into the URL). Each revision of a git subject is

@@ -16,6 +16,17 @@ find_path(
 	NO_DEFAULT_PATH
 	PATHS ${CMAKE_PREFIX_PATH}
 	PATH_SUFFIXES include)
+# mata's CMake package, when the revision installs one, links the dependencies libmata was built with, such as mimalloc,
+# which a static libmata does not contain.
+find_package(mata CONFIG QUIET NO_DEFAULT_PATH PATHS ${CMAKE_PREFIX_PATH})
+if(mata_DIR AND NOT mata_FOUND)
+	message(FATAL_ERROR "mata's CMake package in ${mata_DIR} failed to load: ${mata_NOT_FOUND_MESSAGE}")
+endif()
+if(TARGET mata::libmata)
+	set(MATA_LINK mata::libmata)
+else()
+	set(MATA_LINK ${LIBMATA})
+endif()
 # bench.hh and mata_load.hh, shared with the .emp interpreter.
 set(HARNESS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../harnesses/automata-program-parser/src/cpp)
 
@@ -24,5 +35,5 @@ foreach(source ${programs})
 	get_filename_component(name ${source} NAME_WE)
 	add_executable(${name} ${source})
 	target_include_directories(${name} PRIVATE ${MATA_INCLUDE_DIR} ${HARNESS_DIR})
-	target_link_libraries(${name} PRIVATE ${LIBMATA})
+	target_link_libraries(${name} PRIVATE ${MATA_LINK})
 endforeach()
