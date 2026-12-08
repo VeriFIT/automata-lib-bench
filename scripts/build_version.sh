@@ -27,10 +27,10 @@
 # build() sees: $worktree (the checkout of the revision, or the unpacked
 # tarball; empty for pypi), $outdir (kept between builds of this tool and
 # slug), $binary, $rev, $commit (the version for pypi and tarball subjects),
-# $build_mode, $jobs, $rootdir,
+# $build_mode, $jobs, $rootdir, $parsing_mata_rev, $nft_parsing_mata_rev,
 # $harness (the interpreters' repository), and the helpers die(),
-# libmata_prefix() and libmata_python(). A tool that runs 'cc' installs libmata
-# into $outdir/prefix.
+# libmata_prefix(), libmata_python() and install_mata_bindings(). A tool that
+# runs 'cc' installs libmata into $outdir/prefix.
 
 set -euo pipefail
 # The dev shell exports the site-packages of its python3.14; leaked into the
@@ -88,6 +88,8 @@ load_tool() {
 # libmata (C++) or install its bindings (Python) only to parse and mintermize,
 # so it is pinned rather than compared.
 parsing_mata_rev=v1.32.45-dev.57
+# The one the transducer tools read theirs with: '<eps>' needs mata f4adcabd.
+nft_parsing_mata_rev=v1.32.45-dev.333
 
 # Checks revision <rev> of subjects/mata out for the helpers below, into
 # 'build/versions/mata/lib-<rev>', and prints that directory and the commit.
@@ -125,6 +127,22 @@ libmata_prefix() {
     echo "$lib/prefix"
 }
 
+# Installs mata's bindings from <bindings/python directory> into the venv
+# <venv>. Without build isolation: since 2026-11 the bindings build with the
+# 'cmake' wheel of PyPI, whose binary does not run on NixOS; the shell's cmake
+# does, so every other build requirement is installed into the venv first.
+install_mata_bindings() {
+    local venv=$1 src=$2 requires
+    mapfile -t requires < <("$venv/bin/python" -c '
+import sys, tomllib
+with open(sys.argv[1], "rb") as f:
+    requires = tomllib.load(f)["build-system"]["requires"]
+print("\n".join(r for r in requires if not r.startswith("cmake")))
+' "$src/pyproject.toml")
+    VIRTUAL_ENV="$venv" uv pip install "${requires[@]}"
+    VIRTUAL_ENV="$venv" uv pip install --no-build-isolation "$src"
+}
+
 # Prints the Python interpreter of a venv holding only mata's bindings at
 # revision [rev] (default: $parsing_mata_rev), building it first. Keyed on the
 # commit alone. A tool needing more packages keeps its own venv and points it
@@ -139,7 +157,7 @@ libmata_python() {
         rm -rf "$dir/python"
         {
             uv venv "$venv" --python "$(command -v python3)"
-            VIRTUAL_ENV="$venv" uv pip install "$dir/src/bindings/python"
+            install_mata_bindings "$venv" "$dir/src/bindings/python"
         } >&2
         echo "$commit" >"$dir/python/BUILD_KEY"
     fi

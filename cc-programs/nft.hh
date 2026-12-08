@@ -9,8 +9,6 @@
 #define NFT_HH
 
 #include <algorithm>
-#include <array>
-#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
@@ -38,36 +36,6 @@ namespace bench {
 inline int fail(const std::exception& error) {
 	std::cerr << "error: " << error.what() << '\n';
 	return 2;
-}
-
-/// Times @p f, a step of the operation, as @p name and, unless @p step_of_operation is false, as 'operation'. A call of
-/// 10 ms or more is timed once; a shorter one, as one call of most NFT operations is, as the median over 5 batches of
-/// at least 10 ms of the time per call, as measure_repeated() does. @p f must not modify its inputs. Returns the result
-/// of the first call.
-template <typename F>
-std::invoke_result_t<F&> measure_auto(std::string_view name, F&& f, const bool step_of_operation = true) {
-	constexpr Clock::duration min_batch{std::chrono::milliseconds{10}};
-	constexpr std::size_t max_calls{std::size_t{1} << 24};
-	detail::check_name(name);
-	const auto start{Clock::now()};
-	std::invoke_result_t<F&> result = std::invoke(f);
-	Seconds time{Clock::now() - start};
-	if (time < min_batch) {
-		const auto batch = [&f](std::size_t calls) {
-			const auto batch_start{Clock::now()};
-			for (std::size_t i{0}; i < calls; ++i) { keep(std::invoke(f)); }
-			return Clock::now() - batch_start;
-		};
-		std::size_t calls{1};
-		while (calls < max_calls && batch(calls) < min_batch) { calls *= 2; }
-		std::array<Seconds, 5> per_call{};
-		for (Seconds& call : per_call) { call = Seconds{batch(calls)} / static_cast<double>(calls); }
-		std::ranges::nth_element(per_call, per_call.begin() + per_call.size() / 2);
-		time = per_call[per_call.size() / 2];
-	}
-	detail::print_seconds(name, time);
-	if (step_of_operation) { detail::print_seconds("operation", time); }
-	return result;
 }
 
 /// Loads every section of the one file of @p args as an NFT, and checks there are @p min to @p max of them.

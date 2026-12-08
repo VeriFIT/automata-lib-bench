@@ -13,7 +13,7 @@ build() {
     # uv's own downloaded CPython is dynamically linked against a generic Linux
     # and does not run on NixOS, so build on the interpreter from the shell.
     uv venv "$venv" --python "$(command -v python3)" >/dev/null
-    VIRTUAL_ENV="$venv" uv pip install "$worktree/bindings/python"
+    install_mata_bindings "$venv" "$worktree/bindings/python"
     # --no-deps keeps the just-built libmata: pyinterpret depends on
     # 'libmata>=1.0.0' and older revisions would be replaced from PyPI.
     VIRTUAL_ENV="$venv" uv pip install --no-deps "$harness/src/python"

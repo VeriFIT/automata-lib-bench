@@ -1,0 +1,126 @@
+# Transducer (NFT) libraries against mata: the same .emp program of transducer operations (emp-programs/nft-*.emp)
+# run by an interpreter per library (interpreter/nft_interpreter.h of the harness), on the NFTs of
+# benchmarks/nfa-bench/benchmarks/nft. Every library but mata reads the NFTs through the pinned libmata and gets
+# them as transducers whose transitions read a pair of symbols (utils/nft_load.hh); mata-nft keeps mata's own
+# NFTs, whose transitions read one symbol of one tape each. The interpreter times every operation itself, repeated
+# when shorter than 10 ms, as the operation's name and as 'operation'; 'result' (emptiness of the result) is
+# cross-checked between the libraries, 'states'/'transitions' are the result's size in each library's own form.
+# Every family of benchmarks/nft (z3-noodler's, the parametric ones) is in one table per experiment; the report
+# groups it by family too (box plots and summaries per family).
+#
+#   scripts/bench.py suites/nft-libs.toml                                  # every library, compiled ones only
+#   scripts/bench.py suites/nft-libs.toml --only compose-pair,image --repeat 3
+#   scripts/bench.py suites/nft-libs.toml --only fado-compose-pair         # with FAdo, on the small family
+#   scripts/bench.py suites/nft-libs.toml --list
+
+[defaults]
+timeout = 60
+memout = 8
+jobs = 2
+metrics = ["operation", "maxrss", "runtime"]
+family = 'benchmarks/nft/(.+?)/(?:composition|apply_|projection)'
+builds = ["@compiled"]
+
+[builds]
+# mata first: the baseline of the report.
+compiled = ["mata-nft:devel", "openfst:1.8.5", "foma:80b8d6574fe95626b5e33f2227df042dc32b2390=80b8d657"]
+everything = ["@compiled", "fado-nft:2.2.0"]
+
+# Every experiment runs mata in its default mode (JumpMode::RepeatSymbol, which composes with the general algorithm
+# when an NFT has epsilon) and in z3-noodler's (JumpMode::NoJump: the fast composition and application).
+[experiment.compose-pair]
+description = "The composition of two NFTs: the output of the first read as the input of the second"
+program = "emp-programs/nft-compose.emp"
+variants = { default = "", noodler = { args = "--jump=no-jump", tools = ["mata-nft"] }, minimal = { args = "--minimal=yes", tools = ["foma"] } }
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/composition/pair/*.mata"
+
+[experiment.compose-replace]
+extends = "compose-pair"
+description = "The compositions that construct the NFT of a replace operation"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/composition/construct_replace/*.mata"
+
+[experiment.compose-noodlify]
+extends = "compose-pair"
+description = "The compositions of noodlify_for_transducer(), z3-noodler's main transducer step"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/composition/transducer_product/*.mata"
+
+[experiment.compose-sequence]
+extends = "compose-pair"
+description = "A chain of compositions, folded from the left"
+program = "emp-programs/nft-compose-sequence.emp"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/composition/sequence/*.mata"
+
+[experiment.image]
+extends = "compose-pair"
+description = "The image of a language under an NFT"
+program = "emp-programs/nft-image.emp"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/apply_language/*.mata"
+
+[experiment.image-literal]
+extends = "image"
+description = "The image of a literal (a language of one word) under an NFT"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/apply_literal/*.mata"
+
+[experiment.preimage]
+extends = "compose-pair"
+description = "The preimage of a language under an NFT"
+program = "emp-programs/nft-preimage.emp"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/apply_language_backward/*.mata"
+
+[experiment.preimage-literal]
+extends = "preimage"
+description = "The preimage of a literal under an NFT"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/apply_literal_backward/*.mata"
+
+# One-NFT operations, on the NFTs of replace operations.
+[experiment.domain]
+extends = "compose-pair"
+description = "The language of the input tape"
+program = "emp-programs/nft-domain.emp"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/projection/*.mata"
+
+[experiment.range]
+extends = "domain"
+description = "The language of the output tape"
+program = "emp-programs/nft-range.emp"
+
+[experiment.invert]
+extends = "domain"
+description = "The tapes swapped"
+program = "emp-programs/nft-invert.emp"
+
+[experiment.trim]
+extends = "domain"
+description = "The states on no accepting run removed"
+program = "emp-programs/nft-trim.emp"
+
+[experiment.union]
+extends = "compose-pair"
+description = "The union of the two NFTs of a composition pair"
+program = "emp-programs/nft-union.emp"
+
+[experiment.concat]
+extends = "compose-pair"
+description = "The concatenation of the two NFTs of a composition pair"
+program = "emp-programs/nft-concat.emp"
+
+# FAdo, a pure Python library, on the small family only.
+[experiment.fado-compose-pair]
+extends = "compose-pair"
+builds = ["@everything"]
+inputs = { glob = "benchmarks/nfa-bench/benchmarks/nft/non-incremental-QF_SLIA-20230403-webapp/composition/pair/*.mata", name = "webapp" }
+
+[experiment.fado-image]
+extends = "image"
+builds = ["@everything"]
+inputs = { glob = "benchmarks/nfa-bench/benchmarks/nft/non-incremental-QF_SLIA-20230403-webapp/apply_language/*.mata", name = "webapp" }
+
+[experiment.fado-preimage]
+extends = "preimage"
+builds = ["@everything"]
+inputs = { glob = "benchmarks/nfa-bench/benchmarks/nft/non-incremental-QF_SLIA-20230403-webapp/apply_language_backward/*.mata", name = "webapp" }
+
+[experiment.fado-domain]
+extends = "domain"
+builds = ["@everything"]
+inputs = { glob = "benchmarks/nfa-bench/benchmarks/nft/non-incremental-QF_SLIA-20230403-webapp/projection/*.mata", name = "webapp" }
