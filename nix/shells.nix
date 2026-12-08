@@ -70,6 +70,12 @@
                     flex
                     bison
                     zlib
+                    # mata's command line, which runs Mata Script (scripts/tools/mata-script.sh);
+                    # its build of libmata finds mimalloc installed rather than downloading it.
+                    cargo
+                    rustc
+                    mimalloc
+                    pkg-config
 
                     git
                     jujutsu

@@ -8,7 +8,7 @@
 # benchmark run times a compilation.
 
 subject="tarball:http://files.vaucanson-project.org/tarballs/awali-all-v{rev}.tgz"
-runs="emp"
+runs="emp matasc"
 
 build() {
     local build="$outdir/awali-build" prefix="$outdir/prefix"

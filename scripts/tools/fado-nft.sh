@@ -5,7 +5,7 @@
 # reaches them through a .pth file instead of building libmata again.
 
 subject=pypi:fado
-runs="emp"
+runs="emp matasc"
 
 build() {
     local venv="$outdir/venv" mata_python site

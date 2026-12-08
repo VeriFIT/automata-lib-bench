@@ -8,7 +8,7 @@
 # Only the static libfoma is built: foma's CLI, which needs readline, is not.
 
 subject="tarball:https://github.com/mhulden/foma/archive/{rev}.tar.gz"
-runs="emp"
+runs="emp matasc"
 
 build() {
     local build="$outdir/foma-build" prefix="$outdir/prefix"

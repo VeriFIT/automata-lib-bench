@@ -10,7 +10,7 @@
 # the same. The binary links them statically.
 
 subject="tarball:https://github.com/cs-au-dk/MONA/archive/{rev}.tar.gz"
-runs="emp"
+runs="emp matasc"
 
 build() {
     local prefix="$outdir/prefix" harness_build="$outdir/harness-build" dir
