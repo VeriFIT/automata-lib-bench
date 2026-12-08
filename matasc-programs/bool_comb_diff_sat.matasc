@@ -1,0 +1,6 @@
+; Emptiness of the difference of two automata.
+(mata-script "0.1.0" :profile core)
+(declare-input lhs Nfa)
+(declare-input rhs Nfa)
+(define result (time "operation" (nfa:intersection lhs (nfa:complement rhs))))
+(check "result" (nfa:language-empty? result))

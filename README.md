@@ -58,9 +58,9 @@ just suite suites/tacas-24.toml v1.32.32 devel   # the paper's experiments on tw
 
 An _experiment_ runs **programs** on **inputs** for **builds**:
 
-- a program is an `.emp` program, interpreted by every build, or a C++ program
-  `cc-programs/<name>.cc`, compiled against every build (see _What is
-  measured_ below); several programs, or several _variants_ of one (the same
+- a program is an `.emp` program or a Mata Script program (`.matasc`),
+  interpreted by every build, or a C++ program `cc-programs/<name>.cc`, compiled
+  against every build (see _What is measured_ below); several programs, or several _variants_ of one (the same
   program with other arguments), are compared like builds are;
 - an input is a list of instances, one per line, each column (a `.mata` file)
   becoming one argument of the program: an `inputs/*.input` file, or a list
@@ -215,28 +215,29 @@ A tool is one way of running programs, defined by its own file
 `scripts/tools/<tool>.sh` (format in the header of `scripts/build_version.sh`):
 the subject it is built from, the program kinds it runs, and a `build()`
 function producing `bin/<tool>-<label>`, run as
-`<binary> <program.emp> [options] <automaton>...`. Whatever the language of the
+`<binary> <program> [options] <automaton>...`. Whatever the language of the
 library, that wrapper is its whole interface to the rest of the pipeline, so a
 Java or a .NET library is added exactly like a C++ one. `just tools` lists them:
 
-| tool           | subject                          | runs    | what it is                                                                                                             |
-| -------------- | -------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `mata`         | `subjects/mata`                  | emp, cc | the C++ interpreter linked against that revision's `libmata`                                                           |
-| `pymata`       | `subjects/mata`                  | emp     | `pyinterpret`'s `MataEngine` on that revision's Python bindings                                                        |
-| `vata`         | `subjects/libvata`               | emp     | the C++ interpreter on libvata (no determinization, minimization, concatenation)                                       |
-| `awali`        | `tarball:` awali releases        | emp     | the C++ interpreter on awali's dynamic library                                                                         |
-| `brics`        | `subjects/mata-comparison-brics` | emp     | the Java interpreter on brics (no determinization, minimization)                                                       |
-| `automatalib`  | `subjects/mata-comparison-brics` | emp     | the Java interpreter on AutomataLib (no minimization, concatenation)                                                   |
-| `automata-net` | `subjects/automata-net`          | emp     | the .NET interpreter of Automata.NET (no determinization, minimization, concatenation)                                 |
-| `fado`         | `pypi:fado`                      | emp     | `pyinterpret`'s `FadoEngine` on that FAdo release                                                                      |
-| `automata-py`  | `pypi:automata-lib`              | emp     | `pyinterpret`'s `AutomataLibEngine` on that automata-lib release                                                       |
-| `mata-bdd`     | `subjects/mata`                  | emp     | the C++ interpreter on that revision's NFTs used as automata with BDDs on transitions (no concatenation, minimization) |
-| `cudd`         | `tarball:` CUDD releases         | emp     | the C++ interpreter on symbolic NFAs with CUDD BDDs on transitions (no concatenation, minimization)                    |
-| `mona`         | `tarball:` MONA tags, commits    | emp     | the C++ interpreter on MONA's DFA library (no concatenation)                                                           |
-| `mata-nft`     | `subjects/mata`                  | emp     | the transducer interpreter on that revision's NFTs (`--jump=repeat-symbol\|no-jump`)                                   |
-| `openfst`      | `tarball:` OpenFst releases      | emp     | the transducer interpreter on OpenFst (`StdVectorFst`, every weight One)                                               |
-| `foma`         | `tarball:` foma commits          | emp     | the transducer interpreter on foma (`--minimal=no\|yes`)                                                               |
-| `fado-nft`     | `pypi:fado`                      | emp     | `pyinterpret`'s `FadoNftEngine` on FAdo's SFTs                                                                         |
+| tool           | subject                          | runs            | what it is                                                                                                                |
+| -------------- | -------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `mata`         | `subjects/mata`                  | emp, matasc, cc | the C++ interpreter linked against that revision's `libmata`                                                              |
+| `pymata`       | `subjects/mata`                  | emp, matasc     | `pyinterpret`'s `MataEngine` on that revision's Python bindings                                                           |
+| `vata`         | `subjects/libvata`               | emp, matasc     | the C++ interpreter on libvata (no determinization, minimization, concatenation)                                          |
+| `awali`        | `tarball:` awali releases        | emp, matasc     | the C++ interpreter on awali's dynamic library                                                                            |
+| `brics`        | `subjects/mata-comparison-brics` | emp, matasc     | the Java interpreter on brics (no determinization, minimization)                                                          |
+| `automatalib`  | `subjects/mata-comparison-brics` | emp, matasc     | the Java interpreter on AutomataLib (no minimization, concatenation)                                                      |
+| `automata-net` | `subjects/automata-net`          | emp, matasc     | the .NET interpreter of Automata.NET (no determinization, minimization, concatenation)                                    |
+| `fado`         | `pypi:fado`                      | emp, matasc     | `pyinterpret`'s `FadoEngine` on that FAdo release                                                                         |
+| `automata-py`  | `pypi:automata-lib`              | emp, matasc     | `pyinterpret`'s `AutomataLibEngine` on that automata-lib release                                                          |
+| `mata-bdd`     | `subjects/mata`                  | emp, matasc     | the C++ interpreter on that revision's NFTs used as automata with BDDs on transitions (no concatenation, minimization)    |
+| `cudd`         | `tarball:` CUDD releases         | emp, matasc     | the C++ interpreter on symbolic NFAs with CUDD BDDs on transitions (no concatenation, minimization)                       |
+| `mona`         | `tarball:` MONA tags, commits    | emp, matasc     | the C++ interpreter on MONA's DFA library (no concatenation)                                                              |
+| `mata-nft`     | `subjects/mata`                  | emp, matasc     | the transducer interpreter on that revision's NFTs (`--jump=repeat-symbol\|no-jump`)                                      |
+| `openfst`      | `tarball:` OpenFst releases      | emp, matasc     | the transducer interpreter on OpenFst (`StdVectorFst`, every weight One)                                                  |
+| `foma`         | `tarball:` foma commits          | emp, matasc     | the transducer interpreter on foma (`--minimal=no\|yes`)                                                                  |
+| `fado-nft`     | `pypi:fado`                      | emp, matasc     | `pyinterpret`'s `FadoNftEngine` on FAdo's SFTs                                                                            |
+| `mata-script`  | `subjects/mata`                  | matasc          | mata's own command line, `mata script run` (the reference interpreter of Mata Script; parameters as `--param=NAME=VALUE`) |
 
 An operation a library lacks makes the instance fail (ERR) instead of being
 skipped. The Java and .NET interpreters read explicit alphabets only, so their
@@ -305,9 +306,9 @@ memory of every run, which is what fills the _memouts_ column of the report.
 
 An experiment's program is run on every instance (line) of its inputs, each
 column (a `.mata` automaton) becoming one argument, after the variant's
-arguments. A program is either an `.emp` program, run by every tool's
-interpreter, or a C++ program, built against the libmata of every compared
-revision. Both print what they measure as `<name>: <value>` lines, each
+arguments. A program is either an `.emp` or a Mata Script program, run by every
+tool's interpreter, or a C++ program, built against the libmata of every
+compared revision. All print what they measure as `<name>: <value>` lines, each
 becoming a column of the result table next to `runtime`, the wall-clock time of
 the whole process. An operation that computes an answer also prints
 `result: <answer>` (`true`/`false` for `is_empty` and `incl`), which the
@@ -341,6 +342,44 @@ A new operation is added by naming it in `STR_OP` in
 `harnesses/automata-program-parser/src/cpp/interpreter/parser.h`, dispatching it
 in `interpreter/interpreter.h`, and implementing it per tool (e.g. in
 `interpreter_mata.cc`).
+
+### Mata Script programs
+
+A program in `matasc-programs/` is written in Mata Script, mata's own language
+(`docs/src/script-language.md` of mata): mata runs it with its command line
+(the tool `mata-script`, `mata script run`), every other tool through its
+interpreter, which implements the language's portable core (`:profile core`):
+the declarations, `define`, `let`, `->`, `time`, `check`, `assert`, `echo`, the
+core functions, `list:reduce`/`nth`/`take`/`drop`/`length`, and the NFA and
+NFT operations of the core whose counterparts the library has. A script asking
+for anything else fails before any automaton is loaded. The C++ and Python
+interpreters of the harness read the scripts themselves; the Java and .NET ones
+(brics, automatalib, automata-net) read the `.emp` program a script translates
+to (`scripts/matasc_to_emp.sh`), which the straight-line scripts of the
+benchmarks have.
+
+A script prints only what it asks for, so the benchmark scripts follow one
+convention to fill the columns the `.emp` runs fill: the operation is timed as
+`operation`, and the emptiness of its result checked as `result`:
+
+```scheme
+(mata-script "0.1.0" :profile core :requires (transducers))
+(set-option :time-repeat "auto")   ; operations of microseconds: repeated, as bench::measure_auto
+(declare-input lhs Nft)
+(declare-input rhs Nft)
+(define result (time "operation" (nft:compose lhs rhs)))
+(check "result" (nft:language-empty? result))
+(echo (concat "states: " (to-string (nft:number-of-states result))))
+```
+
+Unlike in an `.emp` run, `operation` leaves out the final emptiness or inclusion
+check, unless the script times it too. Script parameters (`declare-param`) are
+given by a variant as `--param=NAME=VALUE`; options of an interpreter
+(`--jump=no-jump` of `mata-nft`, `--minimal=yes` of `foma`) stay variants of
+that tool. `suites/tacas-24-matasc.toml` and `suites/nft-libs-matasc.toml` run
+the experiments of `tacas-24.toml` and `nft-libs.toml` with the scripts, also on
+`mata-script`. A suite includes another with `only = []` to extend its
+experiments without running them.
 
 ### C++ programs
 
@@ -449,12 +488,12 @@ repeated when shorter than 10 ms, as its name and as `operation`; `result`
 (emptiness) is cross-checked. `states`/`transitions` are in each library's own
 form, so they are not comparable: mata counts the states between the tapes.
 
-| tool       | transducer                                        | differences in work from mata                                                                                         |
-| ---------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `mata-nft` | mata's NFT, one level per tape                    | variant `noodler` (`--jump=no-jump`) takes z3-noodler's fast composition and application                              |
-| `openfst`  | `StdVectorFst`, arcs read a pair of labels        | one start state; Compose sorts the right operand lazily and trims; image/preimage compose then project                |
-| `foma`     | `struct fsm`, arcs read a pair of symbols         | compose determinizes and prunes its operands (blows up on `symbol_from_end_nondet`); `--minimal=yes` also minimizes   |
-| `fado-nft` | `SFT` (Python), languages as `NFA`                | image builds every pair of states up front; slow, so its experiments (`fado-*`) run on the webapp family only         |
+| tool       | transducer                                 | differences in work from mata                                                                                       |
+| ---------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `mata-nft` | mata's NFT, one level per tape             | variant `noodler` (`--jump=no-jump`) takes z3-noodler's fast composition and application                            |
+| `openfst`  | `StdVectorFst`, arcs read a pair of labels | one start state; Compose sorts the right operand lazily and trims; image/preimage compose then project              |
+| `foma`     | `struct fsm`, arcs read a pair of symbols  | compose determinizes and prunes its operands (blows up on `symbol_from_end_nondet`); `--minimal=yes` also minimizes |
+| `fado-nft` | `SFT` (Python), languages as `NFA`         | image builds every pair of states up front; slow, so its experiments (`fado-*`) run on the webapp family only       |
 
 The libraries but mata read the NFTs through the pinned libmata
 (`nft_parsing_mata_rev` in `scripts/build_version.sh`), as transducers whose

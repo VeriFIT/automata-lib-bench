@@ -23,7 +23,11 @@ builds = ["@compiled"]
 
 [builds]
 # mata first: the baseline of the report.
-compiled = ["mata-nft:devel", "openfst:1.8.5", "foma:80b8d6574fe95626b5e33f2227df042dc32b2390=80b8d657"]
+compiled = [
+  "mata-nft:devel",
+  "openfst:1.8.5",
+  "foma:80b8d6574fe95626b5e33f2227df042dc32b2390=80b8d657",
+]
 everything = ["@compiled", "fado-nft:2.2.0"]
 
 # Every experiment runs mata in its default mode (JumpMode::RepeatSymbol, which composes with the general algorithm
@@ -31,7 +35,11 @@ everything = ["@compiled", "fado-nft:2.2.0"]
 [experiment.compose-pair]
 description = "The composition of two NFTs: the output of the first read as the input of the second"
 program = "emp-programs/nft-compose.emp"
-variants = { default = "", noodler = { args = "--jump=no-jump", tools = ["mata-nft"] }, minimal = { args = "--minimal=yes", tools = ["foma"] } }
+variants = { default = "", noodler = { args = "--jump=no-jump", tools = [
+  "mata-nft",
+] }, minimal = { args = "--minimal=yes", tools = [
+  "foma",
+] } }
 inputs = "benchmarks/nfa-bench/benchmarks/nft/**/composition/pair/*.mata"
 
 [experiment.compose-replace]

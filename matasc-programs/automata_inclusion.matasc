@@ -1,0 +1,6 @@
+; Inclusion of the first automaton in the second (b-armc-incl).
+(mata-script "0.1.0" :profile core)
+(declare-input lhs Nfa)
+(declare-input rhs Nfa)
+(define result (time "operation" (nfa:included? lhs rhs)))
+(check "result" result)

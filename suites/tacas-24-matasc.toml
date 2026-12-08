@@ -1,0 +1,72 @@
+# The experiments of tacas-24.toml with their programs written in Mata Script (matasc-programs/), run also by mata's
+# own command line (mata-script). The other libraries run the scripts through their interpreters: the C++ and Python
+# ones read Mata Script's portable core themselves, the Java and .NET ones (brics, automatalib, automata-net) the .emp
+# program a script translates to (scripts/matasc_to_emp.sh). b-smt is left out: its inputs name .emp programs.
+#
+#   scripts/bench.py suites/tacas-24-matasc.toml --fetch-from ../mata
+#   scripts/bench.py suites/tacas-24-matasc.toml --only armc-incl-matasc mata-script:devel mata:devel
+
+include = [{ path = "tacas-24.toml", only = [] }]
+
+[defaults]
+timeout = 60
+builds = ["@tools-matasc"]
+
+[builds]
+tools-matasc = ["mata-script:devel", "@tools"]
+
+[experiment.armc-incl-matasc]
+extends = "armc-incl"
+program = "matasc-programs/automata_inclusion.matasc"
+
+[experiment.email-filter-matasc]
+extends = "email-filter"
+program = "matasc-programs/email_filter.matasc"
+
+[experiment.lia-explicit-matasc]
+extends = "lia-explicit"
+program = "matasc-programs/complement.matasc"
+
+[experiment.lia-symbolic-matasc]
+extends = "lia-symbolic"
+program = "matasc-programs/complement.matasc"
+
+[experiment.regexps-union-det-min-matasc]
+extends = "regexps-union-det-min"
+program = "matasc-programs/determinize-minimize.matasc"
+
+[experiment.noodler-compl-matasc]
+extends = "noodler-compl"
+program = "matasc-programs/complement.matasc"
+
+[experiment.noodler-compl-big-matasc]
+extends = "noodler-compl-big"
+program = "matasc-programs/complement.matasc"
+
+[experiment.noodler-concat-matasc]
+extends = "noodler-concat"
+program = "matasc-programs/concat.matasc"
+
+[experiment.noodler-inter-matasc]
+extends = "noodler-inter"
+program = "matasc-programs/bool_comb_intersect.matasc"
+
+[experiment.param-inter-matasc]
+extends = "param-inter"
+program = "matasc-programs/bool_comb_inter_sat.matasc"
+
+[experiment.param-inter-variadic-matasc]
+extends = "param-inter-variadic"
+program = "matasc-programs/bool_comb_intersect.matasc"
+
+[experiment.param-union-matasc]
+extends = "param-union"
+program = "matasc-programs/bool_comb_union.matasc"
+
+[experiment.param-union-variadic-matasc]
+extends = "param-union-variadic"
+program = "matasc-programs/bool_comb_intersect_union.matasc"
+
+[experiment.param-diff-matasc]
+extends = "param-diff"
+program = "matasc-programs/bool_comb_diff_sat.matasc"

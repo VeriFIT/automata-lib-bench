@@ -1,0 +1,9 @@
+; Inclusion of the intersection of four filters in a specification (b-regex).
+(mata-script "0.1.0" :profile core)
+(declare-input filter1 Nfa)
+(declare-input filter2 Nfa)
+(declare-input filter3 Nfa)
+(declare-input filter4 Nfa)
+(declare-input specification Nfa)
+(define result (time "operation" (nfa:included? (nfa:intersection filter1 filter2 filter3 filter4) specification)))
+(check "result" result)
