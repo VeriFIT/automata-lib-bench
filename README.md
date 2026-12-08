@@ -449,12 +449,12 @@ repeated when shorter than 10 ms, as its name and as `operation`; `result`
 (emptiness) is cross-checked. `states`/`transitions` are in each library's own
 form, so they are not comparable: mata counts the states between the tapes.
 
-| tool       | transducer                                        | differences in work from mata                                                                                         |
-| ---------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `mata-nft` | mata's NFT, one level per tape                    | variant `noodler` (`--jump=no-jump`) takes z3-noodler's fast composition and application                              |
-| `openfst`  | `StdVectorFst`, arcs read a pair of labels        | one start state; Compose sorts the right operand lazily and trims; image/preimage compose then project                |
-| `foma`     | `struct fsm`, arcs read a pair of symbols         | compose determinizes and prunes its operands (blows up on `symbol_from_end_nondet`); `--minimal=yes` also minimizes   |
-| `fado-nft` | `SFT` (Python), languages as `NFA`                | image builds every pair of states up front; slow, so its experiments (`fado-*`) run on the webapp family only         |
+| tool       | transducer                                 | differences in work from mata                                                                                       |
+| ---------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `mata-nft` | mata's NFT, one level per tape             | variant `noodler` (`--jump=no-jump`) takes z3-noodler's fast composition and application                            |
+| `openfst`  | `StdVectorFst`, arcs read a pair of labels | one start state; Compose sorts the right operand lazily and trims; image/preimage compose then project              |
+| `foma`     | `struct fsm`, arcs read a pair of symbols  | compose determinizes and prunes its operands (blows up on `symbol_from_end_nondet`); `--minimal=yes` also minimizes |
+| `fado-nft` | `SFT` (Python), languages as `NFA`         | image builds every pair of states up front; slow, so its experiments (`fado-*`) run on the webapp family only       |
 
 The libraries but mata read the NFTs through the pinned libmata
 (`nft_parsing_mata_rev` in `scripts/build_version.sh`), as transducers whose
@@ -533,10 +533,15 @@ builds share) the report holds
   score when a `--timeout` is given,
 - `pairwise-<metric>.{md,tex,csv}` -- per build against the baseline: instances
   only one of them finished, how often it is faster, and the
-  median/geomean/min/max speed-up where both finished,
+  median/min/max/total speed-up where both finished,
 - `scatter-<metric>-<baseline>-vs-<build>.{pdf,png}` -- log-log scatter plot,
   with the runs that produced no measurement drawn on the border lines,
 - `cactus-<metric>.{pdf,png}` -- instances finished within a time limit,
+- `box-<metric>.{pdf,png}` -- the distribution of the metric per build, over
+  the instances it finished,
+- with the suite setting `family` (`--family <regex>` of `scripts/report.sh`):
+  `summary-<metric>-by-family.{md,tex,csv}` and `box-<metric>-by-family.{pdf,png}`,
+  the same per family of instances,
 - `disagreements.csv` -- instances on which the builds reported different
   answers, when there are any.
 
