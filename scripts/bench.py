@@ -231,7 +231,11 @@ def make_plan(name, source, table, defaults, cli_settings, cli_specs, build_sets
         if isinstance(args, dict):
             # { args = "...", tools = [...] }: a variant only some tools take, e.g. an option of one library.
             tools = args.get("tools")
-            if set(args) - {"args", "tools"} or not isinstance(tools, list) or not all(isinstance(t, str) for t in tools):
+            if (
+                set(args) - {"args", "tools"}
+                or not isinstance(tools, list)
+                or not all(isinstance(t, str) for t in tools)
+            ):
                 die(f"{where}: variant '{variant}' is arguments or {{ args = ..., tools = [...] }}, not {args!r}")
             variant_tools[variant] = tuple(tools)
             args = args.get("args", [])
