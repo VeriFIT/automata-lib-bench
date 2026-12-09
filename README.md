@@ -480,9 +480,12 @@ programs (`emp-programs/nft-*.emp`): `compose`, `composeall` (a chain, folded
 from the left), `image l t`, `preimage t l` (a language given as its identity
 NFT), `domain`, `range`, `invert`, `trim`, `union`, `concat`, each followed by
 `is_empty`. They run on every family of `benchmarks/nft`: the operands z3-noodler
-composes and applies (replace operations, `noodlify_for_transducer()`), and the
+composes and applies (replace operations, `noodlify_for_transducer()`), the
 parametric families (alphabets of up to 65536 symbols, the n-th symbol from the
-end, chains of `replace_all`, growing languages). The interpreter
+end, chains of `replace_all`, growing languages), and NFTs of other sources
+(regular model checking, morphological analysers of OMorFi, TRmorph and
+GiellaLT, Apertium dictionaries, text normalisation grammars, Kleenex
+programs; see nfa-bench's README). The interpreter
 (`interpreter/nft_interpreter.h` of the harness) times each operation itself,
 repeated when shorter than 10 ms, as its name and as `operation`; `result`
 (emptiness) is cross-checked. `states`/`transitions` are in each library's own
