@@ -1,0 +1,30 @@
+#include <chrono>
+#include <iostream>
+#include <string_view>
+
+#include <mata/applications/strings.hh>
+#include <mata/nfa/builder.hh>
+
+static mata::Word word(std::string_view text) { return {text.begin(), text.end()}; }
+
+int main(int argc, char** argv) {
+	if (argc < 6 || (argc - 4) % 2 != 0) {
+		std::cerr << "usage: nft-replace-literal ALPHABET PATTERN REPLACEMENT INPUT EXPECTED ...\n";
+		return 2;
+	}
+	using Clock = std::chrono::steady_clock;
+	const mata::EnumAlphabet alphabet{mata::utils::OrdVector<mata::Symbol>{word(argv[1])}};
+	const auto pattern = word(argv[2]);
+	const auto replacement = word(argv[3]);
+	const auto start = Clock::now();
+	const auto nft = mata::applications::strings::replace::replace_reluctant_literal(pattern, replacement, &alphabet);
+	const auto elapsed = Clock::now() - start;
+	for (int i = 4; i < argc; i += 2) {
+		const auto image = nft.apply(word(argv[i])).to_nfa_move();
+		if (!mata::nfa::are_equivalent(image, mata::nfa::builder::create_single_word_nfa(word(argv[i + 1])))) {
+			std::cerr << "unexpected image for " << argv[i] << '\n';
+			return 1;
+		}
+	}
+	std::cout << std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count() << '\n';
+}

@@ -433,6 +433,23 @@ per variant) are complete examples.
 
 ### NFT programs
 
+The literal `str.replace_all` construction pilot compares Mata and Pynini on
+the same rules and finite ASCII alphabet. It checks each result's image against
+SMT-LIB literal replacement before reporting construction time in CSV.
+Application is not timed. These are smoke timings, not performance estimates.
+
+With the native toolchain from [Setup](#setup), run the following without Nix:
+
+```shell
+prefix=$(./scripts/build_version.sh --libmata-prefix "$(git -C subjects/mata rev-parse HEAD)")
+cmake -S cc-programs -B build/replace-pilot -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$prefix"
+cmake --build build/replace-pilot --target nft-replace-literal
+uv run --script scripts/nft-replace-literal.py build/replace-pilot/nft-replace-literal
+```
+
+`uv` installs the pinned Pynini wheel in an isolated Python 3.13 environment,
+including on ordinary x86-64 Linux. No Pynini install is needed for other suites.
+
 `suites/nft.toml` measures mata's transducer (NFT) operations on
 `benchmarks/nfa-bench/benchmarks/nft`: the operands of the compositions,
 applications and projections of every family, the nested `parametric/<family>`
