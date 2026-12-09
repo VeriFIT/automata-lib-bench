@@ -441,6 +441,11 @@ The cases include synthetic rules and four literal rules from SMT-LIB's
 library order and emits five samples per rule by default (`--repeat` to change it).
 Each sample starts a fresh process for either library. Startup, imports and
 application are outside the construction timer. Unsupported rules have no timing.
+The crossover sweep compares patterns with a repeated prefix and a mixed
+suffix at fixed alphabet size. `application_ns` sums image construction over each case's
+probe words, excluding input construction and equivalence checks. Native
+state and transition counts describe each library's output; a Mata edge and a
+Pynini arc do not represent the same unit.
 
 Pass `--corpus /path/to/QF_SLIA` to replace the four bundled webapp examples
 with unique literal rules extracted from `20230331-transducer-plus` and

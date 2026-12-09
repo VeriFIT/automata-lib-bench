@@ -9,6 +9,7 @@ import csv
 from collections import Counter
 from pathlib import Path
 import re
+import random
 import subprocess
 import sys
 import time
@@ -18,10 +19,7 @@ SYNTHETIC_CASES = (
     ("overlap", "aba", "x", (None, "ababa", "abaaba", "ab", "")),
     ("deletion", "aa", "", (None, "aaaaa", "baab", "bb", "")),
     ("empty-pattern", "", "x", (None, "aba", "")),
-    *(
-        (f"pattern-{size}", "a" * size + "b", "xy", (None, "aba"))
-        for size in (4, 16, 64)
-    ),
+    *((f"pattern-{size}", "a" * size + "b", "xy", (None, "aba")) for size in (4, 16, 64)),
 )
 WEBAPP_CASES = (
     # SMT-LIB QF_SLIA/20230403-webapp/lan-rep-all/lan_replace_all107.smt2
@@ -32,6 +30,21 @@ WEBAPP_CASES = (
     ("webapp-unescape-backslash", "\\\\\\\\", "\\\\", (None, "\\", "aba", "")),
 )
 ALPHABET = "abxy"
+
+
+def crossover_cases():
+    rng = random.Random(0)
+    mixed = "b" + "".join(rng.choices("ax", k=95))
+    for length in (32, 48, 56, 64, 72, 80, 96):
+        yield (
+            f"sweep-repeated-{length}",
+            "a" * (length - 1) + "b",
+            "xy",
+            (None, "aba"),
+        )
+        yield (f"sweep-mixed-{length}", mixed[:length], "xy", (None, "aba"))
+
+
 FAMILIES = ("20230331-transducer-plus", "20230403-webapp")
 TOKEN = re.compile(r';[^\n]*|"(?:[^"]|"")*"|\|[^|]*\||[()]|[^\s();"|]+')
 
@@ -62,16 +75,11 @@ def corpus_rules(root):
                         counts["regex"] += 1
                     if terms[0] != "str.replace_all":
                         continue
-                    if len(terms) != 4 or any(
-                        t is None or not t.startswith('"') for t in terms[2:]
-                    ):
+                    if len(terms) != 4 or any(t is None or not t.startswith('"') for t in terms[2:]):
                         counts["nonliteral"] += 1
                         continue
                     rule = tuple(t[1:-1].replace('""', '"') for t in terms[2:])
-                    if any(
-                        re.search(r"[^ -~]|\\u(?:[0-9a-fA-F]{4}|\{[0-9a-fA-F]+\})", t)
-                        for t in rule
-                    ):
+                    if any(re.search(r"[^ -~]|\\u(?:[0-9a-fA-F]{4}|\{[0-9a-fA-F]+\})", t) for t in rule):
                         counts["outside_plain_ascii"] += 1
                     elif rule in seen:
                         counts["duplicate"] += 1
@@ -106,11 +114,7 @@ def measure_pynini(alphabet, pattern, replacement, pairs):
     import pynini
 
     start = time.perf_counter_ns()
-    sigma_star = (
-        pynini.union(*(pynini.escape(symbol) for symbol in alphabet))
-        .closure()
-        .optimize()
-    )
+    sigma_star = pynini.union(*(pynini.escape(symbol) for symbol in alphabet)).closure().optimize()
     rule = pynini.cdrewrite(
         pynini.cross(pynini.escape(pattern), pynini.escape(replacement)),
         "",
@@ -118,23 +122,28 @@ def measure_pynini(alphabet, pattern, replacement, pairs):
         sigma_star,
     )
     elapsed = time.perf_counter_ns() - start
+    application = 0
     for text, expected in pairs:
-        image = pynini.compose(pynini.escape(text), rule).project("output").optimize()
-        if not pynini.equivalent(image, pynini.accep(pynini.escape(expected))):
+        acceptor = pynini.accep(pynini.escape(text))
+        start = time.perf_counter_ns()
+        image = pynini.compose(acceptor, rule).project("output")
+        application += time.perf_counter_ns() - start
+        if not pynini.equivalent(image.optimize(), pynini.accep(pynini.escape(expected))):
             if not pattern:
                 return None
-            raise ValueError(
-                f"Pynini disagrees with SMT-LIB for {pattern!r} on {text!r}"
-            )
-    return elapsed
+            raise ValueError(f"Pynini disagrees with SMT-LIB for {pattern!r} on {text!r}")
+    return (
+        elapsed,
+        application,
+        rule.num_states(),
+        sum(rule.num_arcs(s) for s in rule.states()),
+    )
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mata", help="path to the nft-replace-literal executable")
-    parser.add_argument(
-        "--repeat", type=int, default=5, help="samples per rule and library"
-    )
+    parser.add_argument("--repeat", type=int, default=5, help="samples per rule and library")
     parser.add_argument(
         "--corpus",
         type=Path,
@@ -151,28 +160,23 @@ def main():
             "sample",
             "status",
             "construction_ns",
+            "application_ns",
+            "native_states",
+            "native_transitions",
             "pattern_length",
             "replacement_length",
             "alphabet_size",
         )
     )
     corpus = WEBAPP_CASES if args.corpus is None else tuple(corpus_rules(args.corpus))
-    cases = (*SYNTHETIC_CASES, *corpus)
+    cases = (*SYNTHETIC_CASES, *crossover_cases(), *corpus)
     for name, pattern, replacement, inputs in cases:
         pairs = []
         for text in inputs:
             if text is None:
                 text = pattern + pattern
-            pairs.append(
-                (text, text.replace(pattern, replacement) if pattern else text)
-            )
-        alphabet = "".join(
-            sorted(
-                set(ALPHABET + pattern + replacement).union(
-                    *(text for text, _ in pairs)
-                )
-            )
-        )
+            pairs.append((text, text.replace(pattern, replacement) if pattern else text))
+        alphabet = "".join(sorted(set(ALPHABET + pattern + replacement).union(*(text for text, _ in pairs))))
         operands = [
             alphabet,
             pattern,
@@ -193,20 +197,28 @@ def main():
                     if elapsed == "unsupported":
                         supported = False
                         writer.writerow(
-                            (name, library, "", "unsupported", "", *features)
+                            (
+                                name,
+                                library,
+                                "",
+                                "unsupported",
+                                "",
+                                "",
+                                "",
+                                "",
+                                *features,
+                            )
                         )
                         continue
                 else:
                     continue
-                writer.writerow((name, library, sample, "ok", elapsed, *features))
+                writer.writerow((name, library, sample, "ok", *elapsed.split(), *features))
 
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["--pynini-worker"]:
         alphabet, pattern, replacement, *words = sys.argv[2:]
-        elapsed = measure_pynini(
-            alphabet, pattern, replacement, zip(words[::2], words[1::2])
-        )
-        print("unsupported" if elapsed is None else elapsed)
+        elapsed = measure_pynini(alphabet, pattern, replacement, zip(words[::2], words[1::2]))
+        print("unsupported" if elapsed is None else " ".join(map(str, elapsed)))
     else:
         main()
