@@ -28,16 +28,16 @@ description = "nfa::reduce() of both automata of every ARMC inclusion pair"
 inputs = "inputs/bench-double-automata-inclusion.input"
 
 [experiment.nft-range-reduce]
-description = "nfa::reduce() of the range of an NFT of a replace operation"
+description = "nfa::reduce() of the range of an NFT of any benchmark family"
 program = "cc-programs/nft-project.cc"
 variants = { range-reduce = "--keep=1 --then=reduce" }
-inputs = "benchmarks/nfa-bench/benchmarks/nft/*/projection/*.mata"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/projection/*.mata"
 
 [experiment.nft-reduce]
-description = "nft::reduce() of an NFT of a replace operation"
+description = "nft::reduce() of an NFT of any benchmark family"
 program = "cc-programs/nft-transform.cc"
 variants = { reduce = "--operation=reduce" }
-inputs = "benchmarks/nfa-bench/benchmarks/nft/*/projection/*.mata"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/projection/*.mata"
 
 # The arguments of the reduce() calls of z3-noodler, dumped from it on the families where the reductions cost the most:
 # the length formulas of transducers (transducer-plus) and the products of equations (omark), among others.
@@ -60,4 +60,4 @@ variants = { residual-with = "--algorithm=residual-with" }
 description = "nft::reduce() of the NFTs z3-noodler reduces: the length formulas of transducers and replace transducers"
 program = "cc-programs/nft-transform.cc"
 variants = { reduce = "--operation=reduce" }
-inputs = "benchmarks/nfa-bench/benchmarks/nft/*/reduce/*.mata"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/reduce/*.mata"

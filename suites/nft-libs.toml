@@ -5,8 +5,9 @@
 # NFTs, whose transitions read one symbol of one tape each. The interpreter times every operation itself, repeated
 # when shorter than 10 ms, as the operation's name and as 'operation'; 'result' (emptiness of the result) is
 # cross-checked between the libraries, 'states'/'transitions' are the result's size in each library's own form.
-# Every family of benchmarks/nft (z3-noodler's, the parametric ones) is in one table per experiment; the report
-# groups it by family too (box plots and summaries per family).
+# Every family of benchmarks/nft (z3-noodler's, the parametric ones, and the NFTs of other sources: regular model
+# checking, morphological analysers, MT dictionaries, text normalisation, Kleenex programs) is in one table per
+# experiment; the report groups it by family too (box plots and summaries per family).
 #
 #   scripts/bench.py suites/nft-libs.toml                                  # every library, compiled ones only
 #   scripts/bench.py suites/nft-libs.toml --only compose-pair,image --repeat 3
