@@ -10,8 +10,6 @@ import subprocess
 import sys
 import time
 
-import pynini
-
 
 CASES = (
     ("overlap", "aba", "x", (None, "ababa", "abaaba", "ab", "")),
@@ -32,6 +30,8 @@ ALPHABET = "abxy"
 
 
 def measure_pynini(alphabet, pattern, replacement, pairs):
+    import pynini
+
     start = time.perf_counter_ns()
     sigma_star = (
         pynini.union(*(pynini.escape(symbol) for symbol in alphabet))
@@ -82,22 +82,23 @@ def main():
                 )
             )
         )
-        command = [
-            args.mata,
+        operands = [
             alphabet,
             pattern,
             replacement,
             *(value for pair in pairs for value in pair),
         ]
+        mata = [args.mata, *operands]
+        pynini = [sys.executable, __file__, "--pynini-worker", *operands]
         supported = True
         for sample in range(1, args.repeat + 1):
             libraries = ("mata", "pynini") if sample % 2 else ("pynini", "mata")
             for library in libraries:
                 if library == "mata":
-                    elapsed = int(subprocess.check_output(command, text=True))
+                    elapsed = subprocess.check_output(mata, text=True).strip()
                 elif supported:
-                    elapsed = measure_pynini(alphabet, pattern, replacement, pairs)
-                    if elapsed is None:
+                    elapsed = subprocess.check_output(pynini, text=True).strip()
+                    if elapsed == "unsupported":
                         supported = False
                         writer.writerow((name, library, "", "unsupported", ""))
                         continue
@@ -107,4 +108,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:2] == ["--pynini-worker"]:
+        alphabet, pattern, replacement, *words = sys.argv[2:]
+        elapsed = measure_pynini(
+            alphabet, pattern, replacement, zip(words[::2], words[1::2])
+        )
+        print("unsupported" if elapsed is None else elapsed)
+    else:
+        main()
