@@ -23,6 +23,16 @@ program = "cc-programs/nft-compose.cc"
 variants = { default = "--mode=auto", fast = "--jump=no-jump", general = "--mode=general" }
 inputs = "benchmarks/nfa-bench/benchmarks/nft/**/composition/pair/*.mata"
 
+# The htmlUnescape-escapeString pairs are the largest compositions and dominate the total time of nft-compose-pair, so
+# a regression of a few percent on them is lost in the 2,879 inputs of the whole experiment. Their fast composition
+# also changes speed with how GCC lays out mata's composition code. Measure with a second label on the base revision
+# as a noise control and with 7 repeats:
+#   scripts/bench.py suites/nft.toml --only nft-compose-pair-large --repeat 7 <base>=base <new>=new <base>=control
+[experiment.nft-compose-pair-large]
+extends = "nft-compose-pair"
+description = "Composition of the largest pairs of NFTs, the htmlUnescape-escapeString family"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/composition/pair/*htmlUnescape-escapeString*.mata"
+
 [experiment.nft-concatenate-pair]
 description = "Epsilon concatenation of two NFTs: keep the connectors or remove epsilon from the result"
 program = "cc-programs/nft-concatenate.cc"
