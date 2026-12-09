@@ -6,12 +6,15 @@
 
 import argparse
 import csv
+from collections import Counter
+from pathlib import Path
+import re
 import subprocess
 import sys
 import time
 
 
-CASES = (
+SYNTHETIC_CASES = (
     ("overlap", "aba", "x", (None, "ababa", "abaaba", "ab", "")),
     ("deletion", "aa", "", (None, "aaaaa", "baab", "bb", "")),
     ("empty-pattern", "", "x", (None, "aba", "")),
@@ -19,6 +22,8 @@ CASES = (
         (f"pattern-{size}", "a" * size + "b", "xy", (None, "aba"))
         for size in (4, 16, 64)
     ),
+)
+WEBAPP_CASES = (
     # SMT-LIB QF_SLIA/20230403-webapp/lan-rep-all/lan_replace_all107.smt2
     ("webapp-escape-lt", "<", "&lt;", (None, "<a>", "aba", "")),
     ("webapp-escape-gt", ">", "&gt;", (None, "<a>", "aba", "")),
@@ -27,6 +32,74 @@ CASES = (
     ("webapp-unescape-backslash", "\\\\\\\\", "\\\\", (None, "\\", "aba", "")),
 )
 ALPHABET = "abxy"
+FAMILIES = ("20230331-transducer-plus", "20230403-webapp")
+TOKEN = re.compile(r';[^\n]*|"(?:[^"]|"")*"|\|[^|]*\||[()]|[^\s();"|]+')
+
+
+def corpus_rules(root):
+    seen = set()
+    counts = Counter()
+    for family in FAMILIES:
+        files = sorted((root / family).rglob("*.smt2"))
+        if not files:
+            raise ValueError(f"no SMT-LIB files under {root / family}")
+        for path in files:
+            text = path.read_text(encoding="utf-8")
+            stack = []
+            for match in TOKEN.finditer(text):
+                token = match[0]
+                if token.startswith(";"):
+                    continue
+                if token == "(":
+                    stack.append((match.start(), []))
+                elif token == ")":
+                    offset, terms = stack.pop()
+                    if stack:
+                        stack[-1][1].append(None)
+                    if not terms:
+                        continue
+                    if terms[0] == "str.replace_re_all":
+                        counts["regex"] += 1
+                    if terms[0] != "str.replace_all":
+                        continue
+                    if len(terms) != 4 or any(
+                        t is None or not t.startswith('"') for t in terms[2:]
+                    ):
+                        counts["nonliteral"] += 1
+                        continue
+                    rule = tuple(t[1:-1].replace('""', '"') for t in terms[2:])
+                    if any(
+                        re.search(r"[^ -~]|\\u(?:[0-9a-fA-F]{4}|\{[0-9a-fA-F]+\})", t)
+                        for t in rule
+                    ):
+                        counts["outside_plain_ascii"] += 1
+                    elif rule in seen:
+                        counts["duplicate"] += 1
+                    else:
+                        seen.add(rule)
+                        counts["unique"] += 1
+                        line = text.count("\n", 0, offset) + 1
+                        yield (
+                            f"{path.relative_to(root)}:{line}:{offset}",
+                            *rule,
+                            (None, "aba", ""),
+                        )
+                elif stack:
+                    stack[-1][1].append(token)
+    print(
+        "Corpus terms: "
+        + ", ".join(
+            f"{key}={counts[key]}"
+            for key in (
+                "unique",
+                "duplicate",
+                "nonliteral",
+                "outside_plain_ascii",
+                "regex",
+            )
+        ),
+        file=sys.stderr,
+    )
 
 
 def measure_pynini(alphabet, pattern, replacement, pairs):
@@ -62,12 +135,30 @@ def main():
     parser.add_argument(
         "--repeat", type=int, default=5, help="samples per rule and library"
     )
+    parser.add_argument(
+        "--corpus",
+        type=Path,
+        help="SMT-LIB QF_SLIA directory containing both source families",
+    )
     args = parser.parse_args()
     if args.repeat < 1:
         parser.error("--repeat must be positive")
     writer = csv.writer(sys.stdout)
-    writer.writerow(("case", "library", "sample", "status", "construction_ns"))
-    for name, pattern, replacement, inputs in CASES:
+    writer.writerow(
+        (
+            "case",
+            "library",
+            "sample",
+            "status",
+            "construction_ns",
+            "pattern_length",
+            "replacement_length",
+            "alphabet_size",
+        )
+    )
+    corpus = WEBAPP_CASES if args.corpus is None else tuple(corpus_rules(args.corpus))
+    cases = (*SYNTHETIC_CASES, *corpus)
+    for name, pattern, replacement, inputs in cases:
         pairs = []
         for text in inputs:
             if text is None:
@@ -89,6 +180,7 @@ def main():
             *(value for pair in pairs for value in pair),
         ]
         mata = [args.mata, *operands]
+        features = (len(pattern), len(replacement), len(alphabet))
         pynini = [sys.executable, __file__, "--pynini-worker", *operands]
         supported = True
         for sample in range(1, args.repeat + 1):
@@ -100,11 +192,13 @@ def main():
                     elapsed = subprocess.check_output(pynini, text=True).strip()
                     if elapsed == "unsupported":
                         supported = False
-                        writer.writerow((name, library, "", "unsupported", ""))
+                        writer.writerow(
+                            (name, library, "", "unsupported", "", *features)
+                        )
                         continue
                 else:
                     continue
-                writer.writerow((name, library, sample, "ok", elapsed))
+                writer.writerow((name, library, sample, "ok", elapsed, *features))
 
 
 if __name__ == "__main__":

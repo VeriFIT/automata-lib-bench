@@ -442,6 +442,13 @@ library order and emits five samples per rule by default (`--repeat` to change i
 Each sample starts a fresh process for either library. Startup, imports and
 application are outside the construction timer. Unsupported rules have no timing.
 
+Pass `--corpus /path/to/QF_SLIA` to replace the four bundled webapp examples
+with unique literal rules extracted from `20230331-transducer-plus` and
+`20230403-webapp`. The first source occurrence identifies each rule in the CSV.
+Extraction reports duplicates and skipped regex, nonliteral, and non-plain-ASCII
+operands on stderr. The CSV includes pattern length, replacement length, and
+the finite alphabet size used by both libraries.
+
 With the native toolchain from [Setup](#setup), run the following without Nix:
 
 ```shell
