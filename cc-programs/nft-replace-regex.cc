@@ -21,12 +21,18 @@ int main(int argc, char** argv) {
 	const auto nft =
 		mata::applications::strings::replace::replace_reluctant_regex(std::move(pattern), replacement, &alphabet);
 	const auto elapsed = Clock::now() - start;
+	Clock::duration application{};
 	for (int i = 4; i < argc; i += 2) {
-		const auto image = nft.apply(word(argv[i])).to_nfa_move();
+		const auto input = word(argv[i]);
+		const auto apply_start = Clock::now();
+		const auto image = nft.apply(input).to_nfa_move();
+		application += Clock::now() - apply_start;
 		if (!mata::nfa::are_equivalent(image, mata::nfa::builder::create_single_word_nfa(word(argv[i + 1])))) {
 			std::cerr << "unexpected image for '" << argv[i] << "', expected exactly '" << argv[i + 1] << "'\n";
 			return 1;
 		}
 	}
-	std::cout << std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count() << '\n';
+	using Ns = std::chrono::nanoseconds;
+	std::cout << '[' << std::chrono::duration_cast<Ns>(elapsed).count() << ','
+			  << std::chrono::duration_cast<Ns>(application).count() << ",null,null]\n";
 }

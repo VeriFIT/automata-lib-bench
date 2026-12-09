@@ -473,8 +473,11 @@ words of length at most five over `abx`. Native Pynini is checked but not timed:
 `cdrewrite` does not enforce the required match policy for every pattern. The
 timed Pynini variant removes epsilon and accepted words with a shorter accepted
 prefix before invoking `cdrewrite`; the cost of that adaptation is included.
-Both timers start from a prepared pattern acceptor and exclude startup and
-application. These are pilot rules, not a corpus benchmark.
+Both construction timers start from a prepared pattern acceptor and exclude
+startup and application. Pynini additionally reports `adaptation_ns` (filtering)
+and `rewrite_ns` (building the replacement relation and compiling `cdrewrite`).
+`application_ns` sums unnormalized image construction on the same small set of
+probes for each library, excluding input preparation and equality checks.
 
 Use the CMake configuration above, then:
 
@@ -482,6 +485,14 @@ Use the CMake configuration above, then:
 cmake --build build/replace-pilot --target nft-replace-regex
 uv run --script scripts/nft-replace-regex.py build/replace-pilot/nft-replace-regex
 ```
+
+Append `--corpus /path/to/QF_SLIA` to benchmark unique rules extracted from
+`20230331-transducer-plus` and `20230403-webapp` instead of the synthetic rules.
+The CSV records the first source occurrence (`file:line:offset`), occurrence
+count, and whether the pattern is nullable. Common regex operators (literal,
+union, concatenation, star, plus and `re.allchar`) are supported over printable
+ASCII; unsupported operators and operands are reported and not timed. The
+corpus check also includes generated matching probes for longer patterns.
 
 `suites/nft.toml` measures mata's transducer (NFT) operations on
 `benchmarks/nfa-bench/benchmarks/nft`: the operands of the compositions,
