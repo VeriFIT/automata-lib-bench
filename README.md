@@ -436,7 +436,12 @@ per variant) are complete examples.
 The literal `str.replace_all` construction pilot compares Mata and Pynini on
 the same rules and finite ASCII alphabet. It checks each result's image against
 SMT-LIB literal replacement before reporting construction time in CSV.
-Application is not timed. These are smoke timings, not performance estimates.
+The cases include synthetic rules and four literal rules from SMT-LIB's
+`20230403-webapp` family (source filenames in the runner). The runner alternates
+library order and emits five samples per rule by default (`--repeat` to change it).
+Process startup and application are not timed. Mata builds in a fresh process
+per sample; Pynini builds in the runner process. Treat these as pilot timings,
+not publication measurements. Unsupported rules have no timing.
 
 With the native toolchain from [Setup](#setup), run the following without Nix:
 
