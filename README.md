@@ -466,6 +466,23 @@ uv run --script scripts/nft-replace-literal.py build/replace-pilot/nft-replace-l
 `uv` installs the pinned Pynini wheel in an isolated Python 3.13 environment,
 including on ordinary x86-64 Linux. No Pynini install is needed for other suites.
 
+The separate regex pilot checks [SMT-LIB `str.replace_re_all`](https://smt-lib.org/theories-UnicodeStrings.shtml):
+leftmost-shortest nonempty matches, with replacement output not rescanned. It
+tests both libraries against an independent membership-based oracle on all
+words of length at most five over `abx`. Native Pynini is checked but not timed:
+`cdrewrite` does not enforce the required match policy for every pattern. The
+timed Pynini variant removes epsilon and accepted words with a shorter accepted
+prefix before invoking `cdrewrite`; the cost of that adaptation is included.
+Both timers start from a prepared pattern acceptor and exclude startup and
+application. These are pilot rules, not a corpus benchmark.
+
+Use the CMake configuration above, then:
+
+```shell
+cmake --build build/replace-pilot --target nft-replace-regex
+uv run --script scripts/nft-replace-regex.py build/replace-pilot/nft-replace-regex
+```
+
 `suites/nft.toml` measures mata's transducer (NFT) operations on
 `benchmarks/nfa-bench/benchmarks/nft`: the operands of the compositions,
 applications and projections of every family, the nested `parametric/<family>`
