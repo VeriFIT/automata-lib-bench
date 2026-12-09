@@ -429,8 +429,8 @@ per variant) are complete examples.
 
 `suites/nft.toml` measures mata's transducer (NFT) operations on
 `benchmarks/nfa-bench/benchmarks/nft`: the operands of the compositions,
-applications and projections done when solving string constraints with replace
-operations, one file per operation, one `@NFT-explicit` section per operand
+applications and projections of every family, the nested `parametric/<family>`
+and `rmc/<source>` included, one file per operation, one `@NFT-explicit` section per operand
 (see nfa-bench's README). The files write epsilon as `<eps>`, which mata reads
 since `f4adcabd`. Six programs take one such file; their variants compute the
 same result in different ways:

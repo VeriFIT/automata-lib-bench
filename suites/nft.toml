@@ -1,6 +1,7 @@
 # Transducer (NFT) operations of mata on benchmarks/nfa-bench/benchmarks/nft: the operands of the compositions,
-# applications and projections done when solving string constraints with replace operations. Each experiment
-# compares ways of computing one result: the variants agree on whether it is empty, which the report cross-checks.
+# applications and projections of every family, nested ones (parametric/<family>, rmc/<source>) included. Each
+# experiment compares ways of computing one result: the variants agree on whether it is empty, which the report
+# cross-checks.
 # The files use '<eps>', which mata reads since f4adcabd.
 #
 #   scripts/bench.py suites/nft.toml                         # the pinned mata
@@ -20,24 +21,24 @@ metrics = ["operation"]
 description = "Composition of two NFTs: mata's default call, the fast algorithm z3-noodler takes, and the general one"
 program = "cc-programs/nft-compose.cc"
 variants = { default = "--mode=auto", fast = "--jump=no-jump", general = "--mode=general" }
-inputs = "benchmarks/nfa-bench/benchmarks/nft/*/composition/pair/*.mata"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/composition/pair/*.mata"
 
 [experiment.nft-concatenate-pair]
 description = "Epsilon concatenation of two NFTs: keep the connectors or remove epsilon from the result"
 program = "cc-programs/nft-concatenate.cc"
 variants = { keep = "--use-epsilon=yes", remove = "--use-epsilon=no" }
-inputs = "benchmarks/nfa-bench/benchmarks/nft/*/composition/pair/*.mata"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/composition/pair/*.mata"
 
 [experiment.nft-construct-replace]
 extends = "nft-compose-pair"
 description = "The compositions that construct the NFT of a replace operation"
-inputs = "benchmarks/nfa-bench/benchmarks/nft/*/composition/construct_replace/*.mata"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/composition/construct_replace/*.mata"
 
 [experiment.nft-compose-sequence]
 description = "A chain of compositions: folded from the left or the right, reducing the intermediate NFTs or not"
 program = "cc-programs/nft-compose.cc"
 variants = { left = "--order=left", right = "--order=right", left-trim = "--order=left --between=trim", left-reduce = "--order=left --between=reduce", left-fast = "--order=left --jump=no-jump" }
-inputs = "benchmarks/nfa-bench/benchmarks/nft/*/composition/sequence/*.mata"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/composition/sequence/*.mata"
 
 # The compositions z3-noodler builds for the length constraints of transducers: NFTs of up to five levels, the
 # synchronized level kept and the result trimmed, as z3-noodler composes them. Most of the states a composition
@@ -46,43 +47,43 @@ inputs = "benchmarks/nfa-bench/benchmarks/nft/*/composition/sequence/*.mata"
 description = "The compositions of the length formulas of z3-noodler that synchronize level 1 with level 0"
 program = "cc-programs/nft-compose.cc"
 variants = { fast = "--jump=no-jump --sync=1,0 --project-out=no --trim=yes" }
-inputs = "benchmarks/nfa-bench/benchmarks/nft/*/composition/length_formula/sync_1_0/*.mata"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/composition/length_formula/sync_1_0/*.mata"
 
 [experiment.nft-length-formula-0-0]
 description = "The compositions of the length formulas of z3-noodler that synchronize level 0 with level 0"
 program = "cc-programs/nft-compose.cc"
 variants = { fast = "--jump=no-jump --sync=0,0 --project-out=no --trim=yes" }
-inputs = "benchmarks/nfa-bench/benchmarks/nft/*/composition/length_formula/sync_0_0/*.mata"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/composition/length_formula/sync_0_0/*.mata"
 
 [experiment.nft-apply-literal]
 description = "The image of a literal: Nft::apply() of its NFA or of its word, or a composition with its identity"
 program = "cc-programs/nft-apply.cc"
 variants = { apply = "--direction=forward --via=apply", apply-fast = "--direction=forward --via=apply --jump=no-jump", compose = "--direction=forward --via=compose", word = "--direction=forward --via=word" }
-inputs = "benchmarks/nfa-bench/benchmarks/nft/*/apply_literal/*.mata"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/apply_literal/*.mata"
 
 [experiment.nft-apply-literal-backward]
 description = "The preimage of a literal: Nft::apply() on the output level, of the inverted NFT, or a composition"
 program = "cc-programs/nft-apply.cc"
 variants = { apply = "--direction=backward --via=apply", apply-fast = "--direction=backward --via=apply --jump=no-jump", compose = "--direction=backward --via=compose", word = "--direction=backward --via=word", invert = "--direction=backward --via=invert" }
-inputs = "benchmarks/nfa-bench/benchmarks/nft/*/apply_literal_backward/*.mata"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/apply_literal_backward/*.mata"
 
 [experiment.nft-apply-language]
 description = "The image of a language: Nft::apply() of its NFA, or a composition with its identity"
 program = "cc-programs/nft-apply.cc"
 variants = { apply = "--direction=forward --via=apply", apply-fast = "--direction=forward --via=apply --jump=no-jump", compose = "--direction=forward --via=compose" }
-inputs = "benchmarks/nfa-bench/benchmarks/nft/*/apply_language/*.mata"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/apply_language/*.mata"
 
 [experiment.nft-apply-language-backward]
 description = "The preimage of a language: Nft::apply() on the output level, of the inverted NFT, or a composition"
 program = "cc-programs/nft-apply.cc"
 variants = { apply = "--direction=backward --via=apply", apply-fast = "--direction=backward --via=apply --jump=no-jump", compose = "--direction=backward --via=compose", invert = "--direction=backward --via=invert" }
-inputs = "benchmarks/nfa-bench/benchmarks/nft/*/apply_language_backward/*.mata"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/apply_language_backward/*.mata"
 
 [experiment.nft-project]
 description = "The domain and the range of an NFT, and the range reduced by simulation or minimized"
 program = "cc-programs/nft-project.cc"
 variants = { domain = "--keep=0", range = "--keep=1", range-reduce = "--keep=1 --then=reduce", range-minimize = "--keep=1 --then=minimize" }
-inputs = "benchmarks/nfa-bench/benchmarks/nft/*/projection/*.mata"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/projection/*.mata"
 
 # Optional input diagnostics; use the ordinary nft-project variants for performance comparisons.
 [experiment.nft-project-input-stats]
@@ -93,7 +94,7 @@ variants = { domain = "--keep=0 --report-input=yes", range = "--keep=1 --report-
 [experiment.nft-invert]
 program = "cc-programs/nft-transform.cc"
 variants = { invert = "--operation=invert" }
-inputs = "benchmarks/nfa-bench/benchmarks/nft/*/projection/*.mata"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/projection/*.mata"
 
 [experiment.nft-trim]
 extends = "nft-invert"
@@ -115,4 +116,4 @@ variants = { remove-epsilon = "--operation=remove-epsilon" }
 description = "Inclusion and equivalence of every NFT of a composition pair with its simulation reduction, which accepts the same relation"
 program = "cc-programs/nft-inclusion.cc"
 variants = { included = "--operation=included", equivalent = "--operation=equivalent" }
-inputs = "benchmarks/nfa-bench/benchmarks/nft/*/composition/pair/*.mata"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/composition/pair/*.mata"
