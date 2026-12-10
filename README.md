@@ -433,6 +433,71 @@ per variant) are complete examples.
 
 ### NFT programs
 
+The literal `str.replace_all` construction pilot compares Mata and Pynini on
+the same rules and finite ASCII alphabet. It checks each result's image against
+SMT-LIB literal replacement before reporting construction time in CSV.
+The cases include synthetic rules and four literal rules from SMT-LIB's
+`20230403-webapp` family (source filenames in the runner). The runner alternates
+library order and emits five samples per rule by default (`--repeat` to change it).
+Each sample starts a fresh process for either library. Startup, imports and
+application are outside the construction timer. Unsupported rules have no timing.
+The crossover sweep compares patterns with a repeated prefix and a mixed
+suffix at fixed alphabet size. `application_ns` sums image construction over each case's
+probe words, excluding input construction and equivalence checks. Native
+state and transition counts describe each library's output; a Mata edge and a
+Pynini arc do not represent the same unit.
+
+Pass `--corpus /path/to/QF_SLIA` to replace the four bundled webapp examples
+with unique literal rules extracted from `20230331-transducer-plus` and
+`20230403-webapp`. The first source occurrence identifies each rule in the CSV.
+Extraction reports duplicates and skipped regex, nonliteral, and non-plain-ASCII
+operands on stderr. The CSV includes pattern length, replacement length, and
+the finite alphabet size used by both libraries.
+
+With the native toolchain from [Setup](#setup), run the following without Nix:
+
+```shell
+prefix=$(./scripts/build_version.sh --libmata-prefix "$(git -C subjects/mata rev-parse HEAD)")
+cmake -S cc-programs -B build/replace-pilot -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$prefix"
+cmake --build build/replace-pilot --target nft-replace-literal
+uv run --script scripts/nft-replace-literal.py build/replace-pilot/nft-replace-literal
+```
+
+`uv` installs the pinned Pynini wheel in an isolated Python 3.13 environment,
+including on ordinary x86-64 Linux. No Pynini install is needed for other suites.
+
+The separate regex pilot checks [SMT-LIB `str.replace_re_all`](https://smt-lib.org/theories-UnicodeStrings.shtml):
+leftmost-shortest nonempty matches, with replacement output not rescanned. It
+tests both libraries against an independent membership-based oracle on all
+words of length at most five over `abx`. Native Pynini is checked but not timed:
+`cdrewrite` does not enforce the required match policy for every pattern. The
+timed Pynini variant removes epsilon and accepted words with a shorter accepted
+prefix before invoking `cdrewrite`; the cost of that adaptation is included.
+Both construction timers start from a prepared pattern acceptor and exclude
+startup and application. Pynini additionally reports `adaptation_ns` (filtering)
+and `rewrite_ns` (building the replacement relation and compiling `cdrewrite`).
+Each row is one probe word: `application_ns` sums `--application-repeat`
+(default 5) unnormalized image constructions of that word with the same built
+transducer, excluding input preparation and equality checks. Dividing it by the
+repeat count gives the per-application cost; construction divided by the
+per-application saving gives the number of applications after which a library
+with costlier construction breaks even. No saving means no break-even.
+
+Use the CMake configuration above, then:
+
+```shell
+cmake --build build/replace-pilot --target nft-replace-regex
+uv run --script scripts/nft-replace-regex.py build/replace-pilot/nft-replace-regex
+```
+
+Append `--corpus /path/to/QF_SLIA` to benchmark unique rules extracted from
+`20230331-transducer-plus` and `20230403-webapp` instead of the synthetic rules.
+The CSV records the first source occurrence (`file:line:offset`), occurrence
+count, and whether the pattern is nullable. Common regex operators (literal,
+union, concatenation, star, plus and `re.allchar`) are supported over printable
+ASCII; unsupported operators and operands are reported and not timed. The
+corpus check also includes generated matching probes for longer patterns.
+
 `suites/nft.toml` measures mata's transducer (NFT) operations on
 `benchmarks/nfa-bench/benchmarks/nft`: the operands of the compositions,
 applications and projections of every family, the nested `parametric/<family>`
