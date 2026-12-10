@@ -658,14 +658,29 @@ def methods_of(plan, builds, in_input):
 
 def pinned_cpus(n):
     """@n CPUs, one per physical core, skipping the core of CPU 0 where the kernel and interrupts
-    tend to run, so that no two workers share a core's caches and execution units."""
+    tend to run, so that no two workers share a core's caches and execution units. Only CPUs this
+    process may run on are used, so runs given disjoint CPUs (scripts/cpu_slots.py) do not collide."""
     paths = glob.glob("/sys/devices/system/cpu/cpu[0-9]*/topology/thread_siblings_list")
     if not paths:
         die("pinning needs Linux CPU topology in /sys; pass --no-pin")
-    cores = sorted({int(re.split(r"[,-]", Path(p).read_text())[0]) for p in paths} - {0})
-    if len(cores) < n:
-        die(f"--jobs {n} exceeds the {len(cores)} physical cores available for pinning; lower --jobs or pass --no-pin")
-    return cores[:n]
+    allowed = os.sched_getaffinity(0)
+    cores = {}
+    for path in paths:
+        siblings = {
+            cpu
+            for part in Path(path).read_text().strip().split(",")
+            for cpu in range(int(part.split("-")[0]), int(part.split("-")[-1]) + 1)
+        }
+        usable = sorted(siblings & allowed)
+        if usable and 0 not in siblings:
+            cores[min(siblings)] = usable[0]
+    cpus = [cores[core] for core in sorted(cores)]
+    if len(cpus) < n:
+        die(
+            f"--jobs {n} exceeds the {len(cpus)} physical cores available for pinning; "
+            "lower --jobs, give the run more CPUs or pass --no-pin"
+        )
+    return cpus[:n]
 
 
 def run_plan(plan, run_dir, resolver, builder, args, suite_files):
