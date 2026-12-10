@@ -476,8 +476,12 @@ prefix before invoking `cdrewrite`; the cost of that adaptation is included.
 Both construction timers start from a prepared pattern acceptor and exclude
 startup and application. Pynini additionally reports `adaptation_ns` (filtering)
 and `rewrite_ns` (building the replacement relation and compiling `cdrewrite`).
-`application_ns` sums unnormalized image construction on the same small set of
-probes for each library, excluding input preparation and equality checks.
+Each row is one probe word: `application_ns` sums `--application-repeat`
+(default 5) unnormalized image constructions of that word with the same built
+transducer, excluding input preparation and equality checks. Dividing it by the
+repeat count gives the per-application cost; construction divided by the
+per-application saving gives the number of applications after which a library
+with costlier construction breaks even. No saving means no break-even.
 
 Use the CMake configuration above, then:
 

@@ -177,6 +177,12 @@ def pynini_worker(mode, tree, alphabet, replacement, words):
             return pynini.concat(*(acceptor(arg) for arg in args))
         return acceptor(args[0]).closure(0 if op == "star" else 1)
 
+    application_repeats = 1
+    if words[:1] and words[0].startswith("--application-repeat="):
+        application_repeats = int(words.pop(0).split("=", 1)[1])
+    repeats = application_repeats
+    if repeats < 1:
+        raise ValueError("application repeat must be positive")
     pattern = acceptor(tree).optimize()
     start = time.perf_counter_ns()
     sigma = alphabet_acceptor()
@@ -190,17 +196,19 @@ def pynini_worker(mode, tree, alphabet, replacement, words):
     rewrite_start = time.perf_counter_ns()
     result = pynini.cdrewrite(pynini.cross(pattern, pynini.escape(replacement)), "", "", sigma_star)
     built = time.perf_counter_ns()
-    application = 0
+    application = [0]
     for text, expected in itertools.batched(words, 2, strict=True):
-        input_fst = pynini.accep(pynini.escape(text))
-        apply_start = time.perf_counter_ns()
-        image = pynini.compose(input_fst, result).project("output")
-        application += time.perf_counter_ns() - apply_start
+        for repeat in range(repeats):
+            apply_start = time.perf_counter_ns()
+            image = pynini.compose(pynini.accep(pynini.escape(text)), result).project("output")
+            application[-1] += time.perf_counter_ns() - apply_start
         image.optimize()
         if not pynini.equivalent(image, pynini.accep(pynini.escape(expected))):
             if mode != "native":
                 raise ValueError(f"Pynini {mode}: {text!r} did not map to exactly {expected!r}")
             return {"input": text, "expected": expected}
+        application.append(0)
+    application.pop()
     return built - start, application, rewrite_start - adaptation_start, built - rewrite_start
 
 
@@ -212,10 +220,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mata", help="path to the nft-replace-regex executable")
     parser.add_argument("--repeat", type=int, default=5, help="timed constructions per rule and library")
+    parser.add_argument(
+        "--application-repeat", type=int, default=5, help="image applications per probe and construction"
+    )
     parser.add_argument("--corpus", type=Path, help="SMT-LIB QF_SLIA directory containing both source families")
     args = parser.parse_args()
-    if args.repeat < 1:
-        parser.error("--repeat must be positive")
+    if args.repeat < 1 or args.application_repeat < 1:
+        parser.error("--repeat and --application-repeat must be positive")
     inputs = tuple("".join(chars) for n in range(6) for chars in itertools.product(ALPHABET, repeat=n))
     commands = []
     cases = (
@@ -267,7 +278,15 @@ def main():
             len(timed_probes),
             membership.fullmatch("") is not None,
         )
-        commands.append((metadata, [*mata, *timed_operands], [*adapted, *timed_operands]))
+        repeat_option = f"--application-repeat={args.application_repeat}"
+        commands.append(
+            (
+                metadata,
+                timed_probes,
+                [args.mata, repeat_option, *mata[1:], *timed_operands],
+                [*adapted, repeat_option, *timed_operands],
+            )
+        )
 
     writer = csv.writer(sys.stdout)
     writer.writerow(
@@ -279,19 +298,37 @@ def main():
             "alphabet_size",
             "application_probes",
             "nullable",
+            "probe",
+            "probe_length",
             "library",
             "sample",
+            "application_repeats",
             "construction_ns",
             "application_ns",
             "adaptation_ns",
             "rewrite_ns",
         )
     )
-    for metadata, mata, adapted in commands:
+    for metadata, probes, mata, adapted in commands:
         pair = (("mata", mata), ("pynini-adapted", adapted))
         for sample in range(1, args.repeat + 1):
             for library, command in pair if sample % 2 else reversed(pair):
-                writer.writerow((*metadata, library, sample, *call(command)))
+                construction, applications, adaptation, rewrite = call(command)
+                for probe, application in zip(probes, applications, strict=True):
+                    writer.writerow(
+                        (
+                            *metadata,
+                            json.dumps(probe),
+                            len(probe),
+                            library,
+                            sample,
+                            args.application_repeat,
+                            construction,
+                            application,
+                            adaptation,
+                            rewrite,
+                        )
+                    )
 
 
 if __name__ == "__main__":
