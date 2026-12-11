@@ -308,6 +308,21 @@ keeps each cell's minimum (a cell that failed in any repeat stays failed); the
 per-repeat tables are kept in `<csv>-repeats/`. `--memout <GB>` caps the
 memory of every run, which is what fills the _memouts_ column of the report.
 
+Several measurements can share the machine when each runs on CPUs of its own.
+`scripts/cpu_slots.py --cpus <n> [--memory <GB>] -- <command>` waits until `n`
+CPUs are idle and the memory is available, claims them (a lock file per CPU in
+`/tmp/alb-cpu-slots`, held while the command runs) and runs the command pinned
+to them; `bench.py` then pins its workers within those CPUs only. CPU 0 is never
+claimed, and CPUs kept busy by processes outside the slots are skipped, so the
+machine fills up with concurrent runs without two of them sharing a CPU:
+
+```shell
+scripts/cpu_slots.py --cpus 4 --memory 16 -- scripts/bench.py suites/nft-libs.toml --jobs 4
+```
+
+Builds started by such a run use only its CPUs, so build before claiming many
+slots for a long time, or claim more CPUs than `--jobs`.
+
 ## What is measured: programs
 
 An experiment's program is run on every instance (line) of its inputs, each
