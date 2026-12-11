@@ -159,7 +159,41 @@ def replace_oracle(pattern, text, replacement):
     return "".join(result)
 
 
-def pynini_worker(mode, tree, alphabet, replacement, words):
+def long_workloads(pattern, replacement, short, long, alphabet, length):
+    """Periodic words of at least `length` characters: repeated matches, a near miss, no match.
+
+    Each class is built from a short unit checked with the oracle on four repetitions; the expected
+    output of the long word is the unit's output repeated, which both libraries then check at full length.
+    A class the rule cannot have (a near miss of a one-character match, no match of `.*`) is omitted.
+    """
+    match = short or long
+    units = {"match": match if match else None}
+    units["near-miss"] = next(
+        (
+            match[:cut] + char
+            for cut in range(len(match) - 1, 0, -1)
+            for char in alphabet
+            if replace_oracle(pattern, (match[:cut] + char) * 4, replacement) == (match[:cut] + char) * 4
+        ),
+        None,
+    )
+    units["no-match"] = next(
+        (char for char in alphabet if replace_oracle(pattern, char * 4, replacement) == char * 4), None
+    )
+    workloads = {}
+    for kind, unit in units.items():
+        if unit is None:
+            continue
+        image = replace_oracle(pattern, unit, replacement)
+        if any(replace_oracle(pattern, unit * k, replacement) != image * k for k in (2, 3, 4)):
+            print(f"{kind} unit {unit!r} is not periodic under replacement; omitted", file=sys.stderr)
+            continue
+        count = -(-length // len(unit))
+        workloads[kind] = (unit * count, image * count)
+    return workloads
+
+
+def pynini_worker(mode, tree, alphabet, replacement, options, words):
     import pynini
 
     def alphabet_acceptor():
@@ -178,8 +212,8 @@ def pynini_worker(mode, tree, alphabet, replacement, words):
         return acceptor(args[0]).closure(0 if op == "star" else 1)
 
     application_repeats = 1
-    if words[:1] and words[0].startswith("--application-repeat="):
-        application_repeats = int(words.pop(0).split("=", 1)[1])
+    if options[:1] and options[0].startswith("--application-repeat="):
+        application_repeats = int(options[0].split("=", 1)[1])
     repeats = application_repeats
     if repeats < 1:
         raise ValueError("application repeat must be positive")
@@ -202,8 +236,13 @@ def pynini_worker(mode, tree, alphabet, replacement, words):
             apply_start = time.perf_counter_ns()
             image = pynini.compose(pynini.accep(pynini.escape(text)), result).project("output")
             application[-1] += time.perf_counter_ns() - apply_start
-        image.optimize()
-        if not pynini.equivalent(image, pynini.accep(pynini.escape(expected))):
+        # Image is exactly {expected}: nothing else, and expected is in it. Unlike optimize() + equivalent(),
+        # this stays linear in the word, which matters for --lengths.
+        singleton = pynini.accep(pynini.escape(expected))
+        if (
+            pynini.difference(image, singleton).connect().num_states() != 0
+            or pynini.compose(image, singleton).connect().num_states() == 0
+        ):
             if mode != "native":
                 raise ValueError(f"Pynini {mode}: {text!r} did not map to exactly {expected!r}")
             return {"input": text, "expected": expected}
@@ -212,8 +251,10 @@ def pynini_worker(mode, tree, alphabet, replacement, words):
     return built - start, application, rewrite_start - adaptation_start, built - rewrite_start
 
 
-def call(command):
-    return json.loads(subprocess.check_output(command, text=True))
+def call(command, operands):
+    """Run a worker; INPUT/EXPECTED operands go through stdin, as long words exceed the argument size limit."""
+    stdin = "".join(f"{operand}\n" for operand in operands)
+    return json.loads(subprocess.check_output(command, input=stdin, text=True))
 
 
 def main():
@@ -224,9 +265,14 @@ def main():
         "--application-repeat", type=int, default=5, help="image applications per probe and construction"
     )
     parser.add_argument("--corpus", type=Path, help="SMT-LIB QF_SLIA directory containing both source families")
+    parser.add_argument(
+        "--lengths",
+        type=lambda text: [int(n) for n in text.split(",")],
+        help="time long periodic workloads of these comma-separated lengths instead of the short probes",
+    )
     args = parser.parse_args()
-    if args.repeat < 1 or args.application_repeat < 1:
-        parser.error("--repeat and --application-repeat must be positive")
+    if args.repeat < 1 or args.application_repeat < 1 or any(n < 1 for n in args.lengths or ()):
+        parser.error("--repeat, --application-repeat and --lengths must be positive")
     inputs = tuple("".join(chars) for n in range(6) for chars in itertools.product(ALPHABET, repeat=n))
     commands = []
     cases = (
@@ -255,7 +301,7 @@ def main():
         pynini = [sys.executable, __file__, "--pynini-worker"]
         rule = [json.dumps(tree), alphabet, replacement]
         adapted = [*pynini, "adapted", *rule]
-        native = call([*pynini, "native", *rule, *operands])
+        native = call([*pynini, "native", *rule], operands)
         if isinstance(native, dict):
             print(
                 f"{name}: native Pynini disagrees on {native['input']!r}; expected {native['expected']!r}",
@@ -263,30 +309,49 @@ def main():
             )
         else:
             print(f"{name}: native Pynini passed these probes", file=sys.stderr)
-        call([*mata, *operands])
-        call([*adapted, *operands])
+        call(mata, operands)
+        call(adapted, operands)
         print(f"{name}: Mata and adapted Pynini checked on {len(probes)} inputs", file=sys.stderr)
-        timed_operands = [
-            value for text in timed_probes for value in (text, replace_oracle(membership, text, replacement))
-        ]
-        metadata = (
-            name,
-            source,
-            replacement,
-            occurrences,
-            len(alphabet),
-            len(timed_probes),
-            membership.fullmatch("") is not None,
+        timed = (
+            [("", [(text, text, replace_oracle(membership, text, replacement)) for text in timed_probes])]
+            if args.lengths is None
+            else [
+                (
+                    length,
+                    [
+                        (kind, *pair)
+                        for kind, pair in long_workloads(membership, replacement, short, long, alphabet, length).items()
+                    ],
+                )
+                for length in args.lengths
+            ]
         )
         repeat_option = f"--application-repeat={args.application_repeat}"
-        commands.append(
-            (
-                metadata,
-                timed_probes,
-                [args.mata, repeat_option, *mata[1:], *timed_operands],
-                [*adapted, repeat_option, *timed_operands],
+        for length, workloads in timed:
+            if not workloads:
+                print(f"{name}: no long workload of length {length}", file=sys.stderr)
+                continue
+            timed_operands = [value for _, text, expected in workloads for value in (text, expected)]
+            labels = [label if length != "" else json.dumps(label) for label, _, _ in workloads]
+            lengths = [len(text) for _, text, _ in workloads]
+            metadata = (
+                name,
+                source,
+                replacement,
+                occurrences,
+                len(alphabet),
+                len(workloads),
+                membership.fullmatch("") is not None,
             )
-        )
+            commands.append(
+                (
+                    metadata,
+                    list(zip(labels, lengths, strict=True)),
+                    [args.mata, repeat_option, *mata[1:]],
+                    [*adapted, repeat_option],
+                    timed_operands,
+                )
+            )
 
     writer = csv.writer(sys.stdout)
     writer.writerow(
@@ -309,17 +374,17 @@ def main():
             "rewrite_ns",
         )
     )
-    for metadata, probes, mata, adapted in commands:
+    for metadata, probes, mata, adapted, operands in commands:
         pair = (("mata", mata), ("pynini-adapted", adapted))
         for sample in range(1, args.repeat + 1):
             for library, command in pair if sample % 2 else reversed(pair):
-                construction, applications, adaptation, rewrite = call(command)
-                for probe, application in zip(probes, applications, strict=True):
+                construction, applications, adaptation, rewrite = call(command, operands)
+                for (probe, probe_length), application in zip(probes, applications, strict=True):
                     writer.writerow(
                         (
                             *metadata,
-                            json.dumps(probe),
-                            len(probe),
+                            probe,
+                            probe_length,
                             library,
                             sample,
                             args.application_repeat,
@@ -333,7 +398,8 @@ def main():
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["--pynini-worker"]:
-        mode, tree, alphabet, replacement, *words = sys.argv[2:]
-        print(json.dumps(pynini_worker(mode, json.loads(tree), alphabet, replacement, words)))
+        mode, tree, alphabet, replacement, *options = sys.argv[2:]
+        words = sys.stdin.read().split("\n")[:-1]
+        print(json.dumps(pynini_worker(mode, json.loads(tree), alphabet, replacement, options, words)))
     else:
         main()

@@ -498,6 +498,15 @@ repeat count gives the per-application cost; construction divided by the
 per-application saving gives the number of applications after which a library
 with costlier construction breaks even. No saving means no break-even.
 
+With `--lengths 1000,10000,100000` the timed words are long and periodic instead:
+`match` repeats a matching word, `near-miss` repeats a proper prefix of a match
+ended by a character that cannot complete it, and `no-match` repeats one
+character that is in no match. Each unit is checked with the oracle on four
+repetitions, and the expected output of the long word is the unit's output
+repeated; both libraries check their result against it at full length. Classes a
+rule cannot have (a near miss of a one-character match, no match of `.*`) are
+omitted. The `probe` column then holds the class.
+
 Use the CMake configuration above, then:
 
 ```shell
