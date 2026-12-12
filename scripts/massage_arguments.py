@@ -66,8 +66,8 @@ def massage_automata(automata_sources: list[str]) -> list[str]:
         return automata_sources
 
     target_dir = os.path.join(CACHE_DIR, cache_key(automata_sources))
-    # The index keeps an automaton passed twice from sharing one copy.
-    names = [f"{i}-{os.path.basename(aut_src)}" for i, aut_src in enumerate(automata_sources)]
+    # Positional names share copies across source names and distinguish repeated arguments.
+    names = [f"{i}.mata" for i in range(len(automata_sources))]
     targets = [os.path.join(target_dir, name) for name in names]
     if not os.path.isdir(target_dir):
         os.makedirs(CACHE_DIR, exist_ok=True)
