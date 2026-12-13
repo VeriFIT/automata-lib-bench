@@ -219,25 +219,26 @@ function producing `bin/<tool>-<label>`, run as
 library, that wrapper is its whole interface to the rest of the pipeline, so a
 Java or a .NET library is added exactly like a C++ one. `just tools` lists them:
 
-| tool           | subject                          | runs            | what it is                                                                                                                |
-| -------------- | -------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `mata`         | `subjects/mata`                  | emp, matasc, cc | the C++ interpreter linked against that revision's `libmata`                                                              |
-| `pymata`       | `subjects/mata`                  | emp, matasc     | `pyinterpret`'s `MataEngine` on that revision's Python bindings                                                           |
-| `vata`         | `subjects/libvata`               | emp, matasc     | the C++ interpreter on libvata (no determinization, minimization, concatenation)                                          |
-| `awali`        | `tarball:` awali releases        | emp, matasc     | the C++ interpreter on awali's dynamic library                                                                            |
-| `brics`        | `subjects/mata-comparison-brics` | emp, matasc     | the Java interpreter on brics (no determinization, minimization)                                                          |
-| `automatalib`  | `subjects/mata-comparison-brics` | emp, matasc     | the Java interpreter on AutomataLib (no minimization, concatenation)                                                      |
-| `automata-net` | `subjects/automata-net`          | emp, matasc     | the .NET interpreter of Automata.NET (no determinization, minimization, concatenation)                                    |
-| `fado`         | `pypi:fado`                      | emp, matasc     | `pyinterpret`'s `FadoEngine` on that FAdo release                                                                         |
-| `automata-py`  | `pypi:automata-lib`              | emp, matasc     | `pyinterpret`'s `AutomataLibEngine` on that automata-lib release                                                          |
-| `mata-bdd`     | `subjects/mata`                  | emp, matasc     | the C++ interpreter on that revision's NFTs used as automata with BDDs on transitions (no concatenation, minimization)    |
-| `cudd`         | `tarball:` CUDD releases         | emp, matasc     | the C++ interpreter on symbolic NFAs with CUDD BDDs on transitions (no concatenation, minimization)                       |
-| `mona`         | `tarball:` MONA tags, commits    | emp, matasc     | the C++ interpreter on MONA's DFA library (no concatenation)                                                              |
-| `mata-nft`     | `subjects/mata`                  | emp, matasc     | the transducer interpreter on that revision's NFTs (`--jump=repeat-symbol\|no-jump`)                                      |
-| `openfst`      | `tarball:` OpenFst releases      | emp, matasc     | the transducer interpreter on OpenFst (`StdVectorFst`, every weight One)                                                  |
-| `foma`         | `tarball:` foma commits          | emp, matasc     | the transducer interpreter on foma (`--minimal=no\|yes`)                                                                  |
-| `fado-nft`     | `pypi:fado`                      | emp, matasc     | `pyinterpret`'s `FadoNftEngine` on FAdo's SFTs                                                                            |
-| `mata-script`  | `subjects/mata`                  | matasc          | mata's own command line, `mata script run` (the reference interpreter of Mata Script; parameters as `--param=NAME=VALUE`) |
+| tool            | subject                          | runs            | what it is                                                                                                                |
+| --------------- | -------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `mata`          | `subjects/mata`                  | emp, matasc, cc | the C++ interpreter linked against that revision's `libmata`                                                              |
+| `mata-mimalloc` | `subjects/mata`                  | emp, matasc, cc | `mata` with libmata built with `-DMATA_USE_MIMALLOC=ON` (mata's default on Linux; needs a revision with the option)       |
+| `pymata`        | `subjects/mata`                  | emp, matasc     | `pyinterpret`'s `MataEngine` on that revision's Python bindings                                                           |
+| `vata`          | `subjects/libvata`               | emp, matasc     | the C++ interpreter on libvata (no determinization, minimization, concatenation)                                          |
+| `awali`         | `tarball:` awali releases        | emp, matasc     | the C++ interpreter on awali's dynamic library                                                                            |
+| `brics`         | `subjects/mata-comparison-brics` | emp, matasc     | the Java interpreter on brics (no determinization, minimization)                                                          |
+| `automatalib`   | `subjects/mata-comparison-brics` | emp, matasc     | the Java interpreter on AutomataLib (no minimization, concatenation)                                                      |
+| `automata-net`  | `subjects/automata-net`          | emp, matasc     | the .NET interpreter of Automata.NET (no determinization, minimization, concatenation)                                    |
+| `fado`          | `pypi:fado`                      | emp, matasc     | `pyinterpret`'s `FadoEngine` on that FAdo release                                                                         |
+| `automata-py`   | `pypi:automata-lib`              | emp, matasc     | `pyinterpret`'s `AutomataLibEngine` on that automata-lib release                                                          |
+| `mata-bdd`      | `subjects/mata`                  | emp, matasc     | the C++ interpreter on that revision's NFTs used as automata with BDDs on transitions (no concatenation, minimization)    |
+| `cudd`          | `tarball:` CUDD releases         | emp, matasc     | the C++ interpreter on symbolic NFAs with CUDD BDDs on transitions (no concatenation, minimization)                       |
+| `mona`          | `tarball:` MONA tags, commits    | emp, matasc     | the C++ interpreter on MONA's DFA library (no concatenation)                                                              |
+| `mata-nft`      | `subjects/mata`                  | emp, matasc     | the transducer interpreter on that revision's NFTs (`--jump=repeat-symbol\|no-jump`)                                      |
+| `openfst`       | `tarball:` OpenFst releases      | emp, matasc     | the transducer interpreter on OpenFst (`StdVectorFst`, every weight One)                                                  |
+| `foma`          | `tarball:` foma commits          | emp, matasc     | the transducer interpreter on foma (`--minimal=no\|yes`)                                                                  |
+| `fado-nft`      | `pypi:fado`                      | emp, matasc     | `pyinterpret`'s `FadoNftEngine` on FAdo's SFTs                                                                            |
+| `mata-script`   | `subjects/mata`                  | matasc          | mata's own command line, `mata script run` (the reference interpreter of Mata Script; parameters as `--param=NAME=VALUE`) |
 
 An operation a library lacks makes the instance fail (ERR) instead of being
 skipped. The Java and .NET interpreters read explicit alphabets only, so their
