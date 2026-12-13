@@ -1,7 +1,8 @@
 # mata-nft: the harness' NFT interpreter (interpreter/nft_interpreter.h) linked
 # against libmata of the revision, on mata's NFTs read from the '.mata' files
 # as they are. Its option '--jump=repeat-symbol|no-jump' picks the
-# mata::nft::JumpMode of every operation (mata's default, or z3-noodler's).
+# mata::nft::JumpMode of every operation (mata's default, or z3-noodler's);
+# '--intervals=yes' runs the operations on interval NFTs (mata::nftintv).
 
 subject=subjects/mata
 runs="emp matasc"

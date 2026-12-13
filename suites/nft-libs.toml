@@ -38,7 +38,8 @@ compiled = [
 everything = ["@compiled", "fado-nft:2.2.0"]
 
 # Every experiment runs mata in its default mode (JumpMode::RepeatSymbol, which composes with the general algorithm
-# when an NFT has epsilon) and in z3-noodler's (JumpMode::NoJump: the fast composition and application). Where
+# when an NFT has epsilon), in z3-noodler's (JumpMode::NoJump: the fast composition and application), and on interval
+# NFTs ('intervals': mata::nftintv::NftIntv, converted from the loaded NFTs before the operation is timed). Where
 # OpenFst's result has a form other than mata's, 'normalized' variants of mata and OpenFst both remove epsilon
 # (and trim), so the comparison is apples-to-apples.
 [experiment.compose-pair]
@@ -49,7 +50,10 @@ variants = { default = "", noodler = { args = "--jump=no-jump", tools = [
 ] }, minimal = { args = "--minimal=yes", tools = [
   "foma",
 ] }, normalized = { args = "--normalize=yes", tools = [
-  "mata-nft", "openfst",
+  "mata-nft",
+  "openfst",
+] }, intervals = { args = "--intervals=yes", tools = [
+  "mata-nft",
 ] } }
 inputs = "benchmarks/nfa-bench/benchmarks/nft/**/composition/pair/*.mata"
 
@@ -78,7 +82,10 @@ variants = { default = "", noodler = { args = "--jump=no-jump", tools = [
 ] }, minimal = { args = "--minimal=yes", tools = [
   "foma",
 ] }, normalized = { args = "--normalize=yes", tools = [
-  "mata-nft", "openfst",
+  "mata-nft",
+  "openfst",
+] }, intervals = { args = "--intervals=yes", tools = [
+  "mata-nft",
 ] } }
 inputs = "benchmarks/nfa-bench/benchmarks/nft/**/apply_language/*.mata"
 
