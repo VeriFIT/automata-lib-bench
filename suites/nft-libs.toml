@@ -24,7 +24,7 @@ timeout = 60
 memout = 8
 jobs = 2
 repeat = 3
-metrics = ["operation", "maxrss", "runtime"]
+metrics = ["operation", "answer", "maxrss", "runtime"]
 family = 'benchmarks/nft/(.+?)/(?:composition|apply_|projection)'
 builds = ["@compiled"]
 
@@ -42,6 +42,13 @@ everything = ["@compiled", "fado-nft:2.2.0"]
 # NFTs ('intervals': mata::nftintv::NftIntv, converted from the loaded NFTs before the operation is timed). Where
 # OpenFst's result has a form other than mata's, 'normalized' variants of mata and OpenFst both remove epsilon
 # (and trim), so the comparison is apples-to-apples.
+#
+# The compositions also run other composition strategies: mata's nft::compose_chain() ('chain'), with its automatic
+# minimization of operands and intermediate results ('chain-auto'), and lazily ('lazy': is_empty decides
+# nft::is_compose_chain_lang_empty() on the pending chain); OpenFst's delayed ComposeFst cascade searched for a final
+# state ('lazy'), its label-lookahead composition ('lookahead'), and every composition operand encoded, determinized
+# and minimized first, as foma's fsm_compose() does ('optimized'). A lazy variant does its work in the emptiness
+# check, so compare them by 'answer': every operation of the program plus its emptiness checks.
 [experiment.compose-pair]
 description = "The composition of two NFTs: the output of the first read as the input of the second"
 program = "emp-programs/nft-compose.emp"
@@ -54,6 +61,17 @@ variants = { default = "", noodler = { args = "--jump=no-jump", tools = [
   "openfst",
 ] }, intervals = { args = "--intervals=yes", tools = [
   "mata-nft",
+] }, chain = { args = "--compose=chain", tools = [
+  "mata-nft",
+] }, chain-auto = { args = "--compose=chain --minimize=auto", tools = [
+  "mata-nft",
+] }, lazy = { args = "--compose=lazy", tools = [
+  "mata-nft",
+  "openfst",
+] }, lookahead = { args = "--compose=lookahead", tools = [
+  "openfst",
+] }, optimized = { args = "--optimize=yes", tools = [
+  "openfst",
 ] } }
 inputs = "benchmarks/nfa-bench/benchmarks/nft/**/composition/pair/*.mata"
 
@@ -86,6 +104,10 @@ variants = { default = "", noodler = { args = "--jump=no-jump", tools = [
   "openfst",
 ] }, intervals = { args = "--intervals=yes", tools = [
   "mata-nft",
+] }, lookahead = { args = "--compose=lookahead", tools = [
+  "openfst",
+] }, optimized = { args = "--optimize=yes", tools = [
+  "openfst",
 ] } }
 inputs = "benchmarks/nfa-bench/benchmarks/nft/**/apply_language/*.mata"
 
@@ -105,11 +127,22 @@ extends = "preimage"
 description = "The preimage of a literal under an NFT"
 inputs = "benchmarks/nfa-bench/benchmarks/nft/**/apply_literal_backward/*.mata"
 
-# One-NFT operations, on the NFTs of replace operations.
+# One-NFT operations, on the NFTs of replace operations. These and union, trim and concat compose nothing, so they
+# keep the variants without the composition strategies.
 [experiment.domain]
 extends = "image"
 description = "The language of the input tape"
 program = "emp-programs/nft-domain.emp"
+variants = { default = "", noodler = { args = "--jump=no-jump", tools = [
+  "mata-nft",
+] }, minimal = { args = "--minimal=yes", tools = [
+  "foma",
+] }, normalized = { args = "--normalize=yes", tools = [
+  "mata-nft",
+  "openfst",
+] }, intervals = { args = "--intervals=yes", tools = [
+  "mata-nft",
+] } }
 inputs = "benchmarks/nfa-bench/benchmarks/nft/**/projection/*.mata"
 
 [experiment.range]
@@ -123,18 +156,19 @@ description = "The tapes swapped (with --normalize=yes OpenFst also Connects; ma
 program = "emp-programs/nft-invert.emp"
 
 [experiment.trim]
-extends = "compose-pair"
+extends = "domain"
 description = "The states on no accepting run removed (no normalized variant: both libraries trim by default)"
 program = "emp-programs/nft-trim.emp"
 inputs = "benchmarks/nfa-bench/benchmarks/nft/**/projection/*.mata"
 
 [experiment.union]
-extends = "compose-pair"
+extends = "domain"
 description = "The union of the two NFTs of a composition pair (no normalized variant: both libraries drop trim only; OpenFst adds an epsilon arc, mata unites initial states)"
 program = "emp-programs/nft-union.emp"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/composition/pair/*.mata"
 
 [experiment.concat]
-extends = "image"
+extends = "domain"
 description = "The concatenation of the two NFTs of a composition pair"
 program = "emp-programs/nft-concat.emp"
 inputs = "benchmarks/nfa-bench/benchmarks/nft/**/composition/pair/*.mata"
