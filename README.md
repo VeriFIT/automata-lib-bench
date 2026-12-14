@@ -239,6 +239,7 @@ Java or a .NET library is added exactly like a C++ one. `just tools` lists them:
 | `foma`          | `tarball:` foma commits          | emp, matasc     | the transducer interpreter on foma (`--minimal=no\|yes`)                                                                  |
 | `fado-nft`      | `pypi:fado`                      | emp, matasc     | `pyinterpret`'s `FadoNftEngine` on FAdo's SFTs                                                                            |
 | `mata-script`   | `subjects/mata`                  | matasc          | mata's own command line, `mata script run` (the reference interpreter of Mata Script; parameters as `--param=NAME=VALUE`) |
+| `artmc`         | `tarball:` VeriFIT/artmc commits | matasc          | ARTMC (OCaml) on `matasc-programs/armc.matasc` only: word model checking as unary trees (see _Regular model checking_)    |
 
 An operation a library lacks makes the instance fail (ERR) instead of being
 skipped. The Java and .NET interpreters read explicit alphabets only, so their
@@ -652,6 +653,50 @@ Two pre-existing mata issues can produce complement disagreements:
 the empty word instead of the full language, and the shared alphabet used for
 the mintermized `mata` automata need not contain a minterm that no transition
 accepts. Check `disagreements.csv` before comparing their complement answers.
+
+### Regular model checking
+
+`suites/armc.toml` compares abstract regular model checking (Bouajjani,
+Habermehl, Vojnar, CAV 2004, [doi:10.1007/978-3-540-27813-9_29](https://doi.org/10.1007/978-3-540-27813-9_29))
+in mata and in ARTMC, the OCaml prototype of abstract regular tree model
+checking ([VeriFIT/artmc](https://github.com/VeriFIT/artmc); Bouajjani,
+Habermehl, Rogalewicz, Vojnar, SAS 2006,
+[doi:10.1007/11823230_5](https://doi.org/10.1007/11823230_5)), on the safety
+problems from ARTMC, Hades, and the SAS'06 and MEMICS'07 list examples in nfa-bench:
+`benchmarks/nft/rmc/<source>/model_checking/*.mata`. Each file contains three
+sections: the NFA of initial configurations, the synchronous two-level NFT of
+one step, and the NFA of bad configurations. The tree-derived inputs are
+word models, not inputs to a tree API; see nfa-bench for the restrictions.
+
+- `mata-script` runs `matasc-programs/armc.matasc`, mata's
+  `examples/rmc/armc.matasc` with the three automata as inputs: the
+  finite-length abstraction (`--param=abstraction=length`, its default) or
+  predicate abstraction (`abstraction=predicates`), forwards or backwards
+  (`verification-direction`), with every state of a predicate or only its
+  language as a predicate (`predicate-granularity=states|languages`).
+- `artmc` builds the repository's flake (`nix build`, its own OCaml 4.14 with
+  camlp4) and runs its driver `artmc-run` through `scripts/mata2artmc.py`,
+  which writes a word `a1 ... an` as the unary tree `an(...a1(start))` and maps
+  the parameters: predicate abstraction only (ARTMC's structure-preserving
+  loops), starting from the bad configurations (`predicate-seed=bad`),
+  `predicate-granularity` to all states or the initial states of the
+  predicates. It rejects jumps, epsilon and other non-synchronous inputs
+  rather than silently changing the relation.
+
+Both print `result` (`safe`, `unsafe`, or `unknown` when the predicate
+refinement cycles), and `operation`, the verification without loading the
+problem. The report flags differences in `result`; only `safe` versus
+`unsafe` is a disagreement between conclusive verdicts.
+
+`armc-dfs` runs the larger depth-first traversal model separately.
+`armc-bounded-heaps` runs the finite heap graphs from the OCaml red-black
+programs and the original MONA prototype. Neither gives a verdict for
+arbitrary heap shapes and sizes.
+
+```shell
+scripts/bench.py suites/armc.toml --only armc --fetch-from ../mata
+scripts/bench.py suites/armc.toml --only armc mata-script:devel   # mata alone, every variant
+```
 
 ## Reporting
 

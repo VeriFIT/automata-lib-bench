@@ -1,0 +1,15 @@
+# Word models of Charvát's CPU-emulator tests and derived carry/slice cases.
+# `result` checks the whole input/output relation; `image-equal` alone cannot distinguish different permutations.
+# scripts/bench.py suites/charvat-registers.toml --repeat 1
+
+[defaults]
+timeout = 60
+memout = 8
+jobs = 2
+metrics = ["operation", "image", "image-check", "runtime", "maxrss"]
+builds = ["mata-script:devel"]
+
+[experiment.charvat-registers]
+description = "Register aliasing, zeroing and carry propagation: relation equivalence and image"
+program = "matasc-programs/register-check.matasc"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/charvat-registers/*.mata"
