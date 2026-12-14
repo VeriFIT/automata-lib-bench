@@ -1,0 +1,54 @@
+# Abstract regular model checking of words: mata's Mata Script ARMC loop (matasc-programs/armc.matasc, run by
+# 'mata script run') against ARTMC (VeriFIT/artmc, the OCaml tool of abstract regular tree model checking, on words
+# as unary trees; scripts/tools/artmc.sh). The inputs are the safety problems of nfa-bench's regular model checking
+# families from ARTMC, Hades, and the papers' list examples: the initial configurations (NFA), a synchronous
+# two-level step relation (NFT), and the bad configurations (NFA). The shared variants start with the bad
+# configurations as their only predicate. 'operation' excludes input loading; 'result' is safe, unsafe, or unknown
+# (abstraction cycling, not a proved verdict).
+#
+#   scripts/bench.py suites/armc.toml --only armc
+#   scripts/bench.py suites/armc.toml --only armc-dfs --repeat 1 mata-script:devel
+
+[defaults]
+timeout = 60
+memout = 8
+jobs = 2
+repeat = 3
+metrics = ["operation", "maxrss", "runtime"]
+family = 'benchmarks/nft/rmc/(.+?)/model_checking'
+builds = ["@both"]
+
+[builds]
+both = [
+  "mata-script:devel",
+  "artmc:e9d80a7c8b3790a3342c07335b2d5b7ec0a6a123=e9d80a7c",
+]
+
+[experiment.armc]
+description = "Abstract regular model checking with predicate abstraction, forwards and backwards; mata also with the finite-length abstraction and its adaptive predicate seed"
+program = "matasc-programs/armc.matasc"
+variants = { predicates = "--param=abstraction=predicates --param=predicate-seed=bad", predicates-backward = "--param=abstraction=predicates --param=predicate-seed=bad --param=verification-direction=backward", languages = "--param=abstraction=predicates --param=predicate-seed=bad --param=predicate-granularity=languages", length = { args = "--param=abstraction=length", tools = [
+  "mata-script",
+] }, adaptive = { args = "--param=abstraction=predicates", tools = [
+  "mata-script",
+] } }
+inputs = [
+  # DFS has a larger step relation and runs separately.
+  { name = "artmc", glob = "benchmarks/nfa-bench/benchmarks/nft/rmc/artmc/model_checking/[!d]*.mata" },
+  { name = "hades", glob = "benchmarks/nfa-bench/benchmarks/nft/rmc/hades/model_checking/*.mata" },
+  { name = "memics", glob = "benchmarks/nfa-bench/benchmarks/nft/rmc/memics-2007/model_checking/*.mata" },
+  { name = "sas", glob = "benchmarks/nfa-bench/benchmarks/nft/rmc/sas-2006/model_checking/*.mata" },
+]
+
+[experiment.armc-dfs]
+extends = "armc"
+description = "Depth-first traversal of a binary heap restricted to caterpillars, with the control location encoded in the word"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/rmc/artmc/model_checking/dfs.mata"
+
+[experiment.armc-bounded-heaps]
+extends = "armc"
+description = "Bounded concrete heap graphs from the OCaml red-black programs and the original MONA prototype"
+inputs = [
+  { name = "red-black", glob = "benchmarks/nfa-bench/benchmarks/nft/rmc/artmc-red-black/model_checking/*.mata" },
+  { name = "mona", glob = "benchmarks/nfa-bench/benchmarks/nft/rmc/artmc-mona/model_checking/*.mata" },
+]
