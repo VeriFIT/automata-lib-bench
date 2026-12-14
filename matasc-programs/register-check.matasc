@@ -1,0 +1,10 @@
+; Charvát's emulator cases and derived bit-vector cases: identity input language, candidate, reference.
+(mata-script "0.1.0" :requires (transducers))
+(declare-input language Nft)
+(declare-input candidate Nft)
+(declare-input reference Nft)
+(define words (nft:to-nfa (nft:project-to language (list 0))))
+(define expected (nft:to-nfa (nft:apply reference words)))
+(define actual (nft:to-nfa (time "image" (nft:apply candidate words))))
+(check "image-equal" (time "image-check" (nfa:equivalent? actual expected)))
+(check "result" (time "operation" (nft:equivalent? candidate reference)))
