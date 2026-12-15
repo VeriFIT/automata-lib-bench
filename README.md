@@ -168,6 +168,7 @@ and methods.
 | `minimize.toml` | variants and several programs on one revision                          |
 | `reduce.toml`   | `reduce()` of NFAs, of the ranges of NFTs and of NFTs                  |
 | `bdd.toml`      | mata's NFTs as automata with BDDs on transitions against BDD libraries |
+| `raf_rmc.toml`  | regular abstraction frameworks, lazy against explicit                  |
 | `smoke.toml`    | `just smoke-test` and CI                                               |
 
 ### Inputs
@@ -697,6 +698,14 @@ arbitrary heap shapes and sizes.
 scripts/bench.py suites/armc.toml --only armc --fetch-from ../mata
 scripts/bench.py suites/armc.toml --only armc mata-script:devel   # mata alone, every variant
 ```
+
+`suites/raf_rmc.toml` runs the safety check of regular abstraction frameworks
+(Czerner, Esparza, Krasotin, Welzel-Mohr, CONCUR 2024,
+[arXiv:2404.10752](https://arxiv.org/abs/2404.10752)), as in dodo, on dodo's
+problems in nfa-bench with its `trap`, `siphon` and `flow` interpretations
+(`benchmarks/nft/rmc/dodo/raf`). `matasc-programs/raf_rmc.matasc` runs it lazily
+(`--param=engine=lazy`, mata-lazy) or with Mata's explicit operations
+(`engine=explicit`). `result` is `safe` or `unknown` (not proved).
 
 ## Reporting
 
