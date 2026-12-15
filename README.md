@@ -224,6 +224,7 @@ Java or a .NET library is added exactly like a C++ one. `just tools` lists them:
 | --------------- | -------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `mata`          | `subjects/mata`                  | emp, matasc, cc | the C++ interpreter linked against that revision's `libmata`                                                              |
 | `mata-mimalloc` | `subjects/mata`                  | emp, matasc, cc | `mata` with libmata built with `-DMATA_USE_MIMALLOC=ON` (mata's default on Linux; needs a revision with the option)       |
+| `mata-intv`     | `subjects/mata`                  | emp, matasc     | the C++ interpreter on that revision's interval NFAs (`mata::nfaintv`; needs v1.32.45-dev.377 or later)                   |
 | `pymata`        | `subjects/mata`                  | emp, matasc     | `pyinterpret`'s `MataEngine` on that revision's Python bindings                                                           |
 | `vata`          | `subjects/libvata`               | emp, matasc     | the C++ interpreter on libvata (no determinization, minimization, concatenation)                                          |
 | `awali`         | `tarball:` awali releases        | emp, matasc     | the C++ interpreter on awali's dynamic library                                                                            |
