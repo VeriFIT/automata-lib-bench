@@ -1,0 +1,23 @@
+# Regular abstraction frameworks on dodo's problems: mata-lazy against Mata's explicit operations.
+# 'result' is safe or unknown (not proved).
+#
+#   scripts/bench.py suites/raf_rmc.toml
+
+[defaults]
+timeout = 60
+memout = 8
+jobs = 2
+repeat = 3
+metrics = ["operation", "maxrss", "runtime"]
+family = 'dodo/model_checking/([^_]+)_'
+builds = ["mata-script:devel"]
+
+[experiment.raf_rmc]
+description = "Regular abstraction frameworks with dodo's trap, siphon and flow interpretations, lazy and explicit"
+program = "matasc-programs/raf_rmc.matasc"
+variants = { lazy = "--param=engine=lazy", explicit = "--param=engine=explicit" }
+inputs = [
+  "inputs/bench-triple-rmc-dodo-raf-trap.input",
+  "inputs/bench-triple-rmc-dodo-raf-siphon.input",
+  "inputs/bench-triple-rmc-dodo-raf-flow.input",
+]

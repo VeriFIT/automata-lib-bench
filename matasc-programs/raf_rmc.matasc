@@ -1,0 +1,38 @@
+; Regular abstraction frameworks (Czerner et al., CONCUR 2024), the safety check of dodo, lazy or explicit.
+; Inputs: a dodo problem of nfa-bench (initial, step, bad), an interpretation and its pairs file.
+;
+;   mata script run --param engine=explicit raf_rmc.matasc <problem>.mata <model>-trap.mata <model>-pairs.mata
+(mata-script "0.1.0" :requires (lazy transducers))
+(declare-input initial Nfa)
+(declare-input step Nft)
+(declare-input bad Nfa)
+(declare-input v Nft)     ; interpretation over (set of letters, letter)
+(declare-input pairs Nft) ; every (set of letters, letter) pair
+(declare-param engine String "lazy")
+
+; ind = not pi_0(id(constraints) & ((v . step) . not v)), preach = not (v^-1 . id(ind) . not v)
+(define (lazy-safe)
+  (define interpretation (lazy:leaf v))
+  (define not-v (lazy:complement interpretation))
+  (define constraints (lazy:project (lazy:leaf pairs) (list 0)))
+  (define leaving (lazy:compose (lazy:compose interpretation (lazy:leaf step)) (lazy:project not-v (list 1 0))))
+  (define ind (lazy:complement (lazy:project (lazy:intersection (lazy:identity constraints) leaving) (list 0))))
+  (define preach-bad (lazy:compose (lazy:compose (lazy:project interpretation (list 1 0)) (lazy:identity ind)) not-v))
+  (define reachable (lazy:post-image (lazy:leaf initial) (lazy:complement preach-bad)))
+  (lazy:empty? (lazy:intersection reachable (lazy:leaf bad))))
+
+; Complements are over letters and sets, so each is cut back to its level.
+(define (explicit-safe)
+  (define letter-pairs (nft:compose (nft:invert-levels pairs) pairs))
+  (define constraints (nft:to-nfa (nft:project-to pairs (list 0))))
+  (define not-v (nft:intersection pairs (nft:complement v)))
+  (define leaving (nft:compose (nft:compose v step) (nft:invert-levels not-v)))
+  (define not-ind (nft:to-nfa (nft:project-to (nft:intersection (nft:from-nfa-with-levels-zero constraints 2) leaving) (list 0))))
+  (define ind (nfa:intersection constraints (nfa:complement not-ind)))
+  (define preach-bad (nft:compose (nft:compose (nft:invert-levels v) (nft:from-nfa-with-levels-zero ind 2)) not-v))
+  (define preach (nft:intersection letter-pairs (nft:complement preach-bad)))
+  (define reachable (nft:to-nfa (nft:apply preach initial)))
+  (nfa:intersection-empty? reachable bad))
+
+(define safe (time "operation" (if (= engine "lazy") (lazy-safe) (explicit-safe))))
+(echo (concat "result: " (if safe "safe" "unknown")))
