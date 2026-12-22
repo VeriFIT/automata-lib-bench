@@ -173,6 +173,40 @@ description = "The concatenation of the two NFTs of a composition pair"
 program = "emp-programs/nft-concat.emp"
 inputs = "benchmarks/nfa-bench/benchmarks/nft/**/composition/pair/*.mata"
 
+# The operations on the language of pairs of symbols, where OpenFst's
+# algorithms take acceptors and so run on the arcs' pairs of labels encoded
+# into single labels (its Intersect also trims, as mata's result is trimmed and
+# foma's pruned). No normalized variant: the operations have no epsilon-form
+# choice to make, and --normalize does not change them.
+[experiment.inter]
+extends = "union"
+description = "The pairs both NFTs of a composition pair accept (OpenFst: Intersect on the encoded pairs; foma: minimizes its operands inside fsm_intersect)"
+program = "emp-programs/nft-inter.emp"
+variants = { default = "" }
+
+[experiment.revert]
+extends = "trim"
+description = "The pairs in reverse order, the tapes of every pair swapped (OpenFst: Reverse and Invert; foma: reverse and invert; FAdo: reversal)"
+program = "emp-programs/nft-revert.emp"
+variants = { default = "" }
+
+[experiment.determinize]
+extends = "trim"
+description = "A deterministic NFT of the same language of pairs (OpenFst: Determinize on the encoded pairs; foma: fsm_determinize)"
+program = "emp-programs/nft-determinize.emp"
+variants = { default = "" }
+
+[experiment.minimize]
+extends = "trim"
+description = "The minimal deterministic NFT of the same language of pairs (OpenFst: Determinize and Minimize on the encoded pairs; foma: fsm_minimize with g_minimal=1)"
+program = "emp-programs/nft-minimize.emp"
+variants = { default = "" }
+
+[experiment.fado-revert]
+extends = "revert"
+builds = ["@everything"]
+inputs = { glob = "benchmarks/nfa-bench/benchmarks/nft/non-incremental-QF_SLIA-20230403-webapp/projection/*.mata", name = "webapp" }
+
 # FAdo, a pure Python library, on the small family only.
 [experiment.fado-compose-pair]
 extends = "compose-pair"

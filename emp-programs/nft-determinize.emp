@@ -1,0 +1,4 @@
+# Determinization of a transducer read as a language of pairs of symbols.
+load_automaton t
+d = determinize t
+is_empty d
