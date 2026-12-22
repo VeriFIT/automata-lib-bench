@@ -98,6 +98,15 @@ alias c := clean
 clean DAYS="30" *OPTS:
 	./scripts/clean_versions.sh --older-than {{ DAYS }} {{ OPTS }}
 
+# Example: just workspace my-topic
+# Example: just workspace --edit-benchmarks new-family master
+# Example: just workspace --sparse benchmarks/nft/rmc new-rmc master
+# --edit-benchmarks gives it its own nfa-bench worktree; --sparse DIR (repeatable)
+# checks out only those nfa-bench directories. See scripts/workspace_add.sh.
+# Creates .workspaces/NAME at REV (default @-) with the benchmark inputs linked, not copied.
+workspace *ARGS:
+	./scripts/workspace_add.sh {{ ARGS }}
+
 help:
 	just --list --justfile {{ justfile() }}
 

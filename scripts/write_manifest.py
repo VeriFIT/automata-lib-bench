@@ -32,8 +32,9 @@ def repo_state(path):
     commit = run("git", "-C", path, "rev-parse", "HEAD")
     if commit is None:
         return None
-    dirty = run("git", "-C", path, "status", "--porcelain", "--untracked-files=no")
-    return {"commit": commit, "dirty": bool(dirty)}
+    # Submodules are recorded on their own; a symlinked one (scripts/workspace_add.sh) makes plain status fail.
+    dirty = run("git", "-C", path, "status", "--porcelain", "--untracked-files=no", "--ignore-submodules=all")
+    return {"commit": commit, "dirty": None if dirty is None else bool(dirty)}
 
 
 def sha256(path):
