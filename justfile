@@ -67,6 +67,29 @@ smoke-test:
 build-version REV TOOL="mata":
 	./scripts/build_version.sh {{ TOOL }} {{ REV }}
 
+# Fetches the root and every initialized submodule without moving any checkout.
+fetch:
+	./scripts/update_repos.sh fetch
+
+# Shows each submodule's recorded and checked-out commits and how its recorded
+# commit compares with its upstream branch, as of the last `just fetch`.
+status-outdated:
+	./scripts/update_repos.sh status
+
+# Updates only the Nix flake inputs and pycobench's locked Python dependencies.
+bump-deps:
+	nix flake update
+	cd harnesses/pycobench && uv lock --upgrade && uv sync
+
+# Moves one submodule to REV, refusing to overwrite its tracked local changes.
+# Example: just bump-submodule subjects/mata v1.32.45
+bump-submodule PATH REV:
+	./scripts/update_repos.sh bump-submodule {{ PATH }} {{ REV }}
+
+# Pins the mata revision used by the other tools to parse word and transducer inputs.
+pin-parsing-mata REV:
+	./scripts/update_repos.sh pin-parsing-mata {{ REV }}
+
 # Lists the tools that can be benchmarked, the subject each is built from and the programs it runs.
 tools:
 	./scripts/build_version.sh --list-tools
@@ -93,10 +116,26 @@ suite SUITE *ARGS:
 report RUN *OPTS:
 	./scripts/report.sh {{ OPTS }} {{ RUN }}
 
-# Removes the builds (worktree, build trees, binaries) not rebuilt for DAYS days.
+# Lists the builds (worktree, build trees, binaries) not rebuilt for DAYS days.
+# All cleanup recipes are dry runs unless --apply is among OPTS.
 alias c := clean
 clean DAYS="30" *OPTS:
 	./scripts/clean_versions.sh --older-than {{ DAYS }} {{ OPTS }}
+
+# Lists result directories whose newest file is at least DAYS days old. Entries
+# in results/keep.txt and symlink targets elsewhere under results/ are kept.
+clean-results DAYS="90" *OPTS:
+	./scripts/clean_artifacts.sh results --older-than {{ DAYS }} {{ OPTS }}
+
+# Lists temporary files and directories whose newest file is at least DAYS days old.
+clean-tmp DAYS="30" *OPTS:
+	./scripts/clean_artifacts.sh tmp --older-than {{ DAYS }} {{ OPTS }}
+
+# Runs all three cleanup listings; --apply removes all of the listed entries.
+clean-all DAYS="30" *OPTS:
+	./scripts/clean_versions.sh --older-than {{ DAYS }} {{ OPTS }}
+	./scripts/clean_artifacts.sh results --older-than {{ DAYS }} {{ OPTS }}
+	./scripts/clean_artifacts.sh tmp --older-than {{ DAYS }} {{ OPTS }}
 
 # Example: just workspace my-topic
 # Example: just workspace --edit-benchmarks new-family master

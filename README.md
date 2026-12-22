@@ -54,6 +54,40 @@ just smoke-test    # the pinned mata against its parent, one instance per progra
 just suite suites/tacas-24.toml v1.32.32 devel   # the paper's experiments on two revisions
 ```
 
+## Repository maintenance
+
+Updates are deliberately split by layer so that benchmark inputs, subjects and
+the harness do not all move underneath existing results at once:
+
+```shell
+just fetch                         # fetch root and submodules; move no checkout
+just status-outdated               # recorded/checked-out commits and upstream drift
+just bump-deps                     # update only flake.lock and pycobench's uv.lock
+just bump-submodule subjects/mata v1.32.45
+just pin-parsing-mata v1.32.45     # the parser used by the other tools
+```
+
+`bump-submodule` refuses to overwrite tracked local changes in the submodule.
+`status-outdated` uses the configured submodule branch, or the remote's default
+branch, and is only as fresh as the last `just fetch`. Changing `nfa-bench` or a
+parsing mata revision can change subsequent measurements; do so deliberately
+and record that change with the results.
+
+Cleanup commands list what they would remove. Pass `--apply` to remove it:
+
+```shell
+just clean 30                      # stale build worktrees, build trees and binaries
+just clean-results 90              # old directories under results/data/
+just clean-tmp 30                  # old files and directories under .tmp/
+just clean-all 30                  # all three listings
+just clean-results 90 --apply
+```
+
+Add published or otherwise valuable run directory names to `results/keep.txt`;
+result cleanup also preserves targets of symlinks elsewhere under `results/`.
+Results are selected by their newest file's age. Failed builds are listed by
+`just clean` regardless of age, as before.
+
 ## Experiments
 
 An _experiment_ runs **programs** on **inputs** for **builds**:
@@ -271,9 +305,9 @@ what they are compared on.
 A build is reused while its label still resolves to the commit it was built
 from and the harness (interpreters and timing code), the tool file and the build
 mode are the same; a label that moved (`devel`, `HEAD`, a force-pushed pull
-request) is rebuilt. `just clean [days]` removes the builds not rebuilt for
-`days` days (default 30) together with their worktrees and binaries, and failed
-builds regardless of age; `just clean 30 --dry-run` lists them.
+request) is rebuilt. `just clean [days]` lists the builds not rebuilt for `days`
+days (default 30) together with their worktrees and binaries, and failed builds
+regardless of age; add `--apply` to remove them.
 
 `harnesses/pycobench` is itself an independent project (its own git
 repository, `pyproject.toml`/`uv.lock`, and `flake.nix`) and can be built and

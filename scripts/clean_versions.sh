@@ -7,8 +7,8 @@
 # is a failed build and goes regardless of age.
 #
 # Examples:
-#   ./scripts/clean_versions.sh --dry-run           # what would go, 30 days
-#   ./scripts/clean_versions.sh --older-than 0      # every build
+#   ./scripts/clean_versions.sh                     # what would go, 30 days
+#   ./scripts/clean_versions.sh --older-than 0 --apply  # every build
 
 set -euo pipefail
 
@@ -23,12 +23,13 @@ usage() {
         echo "usage: ./scripts/clean_versions.sh [opts]"
         echo "options:"
         echo "  -o|--older-than <days>      remove builds whose newest binary is older [default=30]"
-        echo "  -n|--dry-run                only list what would be removed"
+        echo "  -n|--dry-run                only list what would be removed [default]"
+        echo "     --apply                  remove the listed builds"
     } >&2
 }
 
 days=30
-dry_run=false
+dry_run=true
 while [ $# -gt 0 ]; do
     case "$1" in
         -h | --help)
@@ -41,6 +42,10 @@ while [ $# -gt 0 ]; do
             ;;
         -n | --dry-run)
             dry_run=true
+            shift 1
+            ;;
+        --apply)
+            dry_run=false
             shift 1
             ;;
         *)
