@@ -102,9 +102,10 @@ def run(command, timeout, memout):
 
 
 def sections(path):
-    """The '@' sections of a dump."""
+    """The '@' sections of a dump, each ending with a newline."""
     text = path.read_text(encoding="utf-8")
-    return ["@" + part for part in text.split("\n@") if part.strip()] if text else []
+    parts = re.split(r"^(?=@)", text, flags=re.MULTILINE)
+    return [part if part.endswith("\n") else part + "\n" for part in parts if part.strip()]
 
 
 def compare(checker, baseline, other, scratch):
@@ -115,14 +116,7 @@ def compare(checker, baseline, other, scratch):
     if not lhs:
         return "not compared: nothing dumped"
     pairs = scratch / "pairs.mata"
-    pairs.write_text(
-        "".join(
-            section.lstrip("@").join(["@", "\n"]) if not section.endswith("\n") else section
-            for pair in zip(lhs, rhs)
-            for section in pair
-        ),
-        encoding="utf-8",
-    )
+    pairs.write_text("".join(section for pair in zip(lhs, rhs) for section in pair), encoding="utf-8")
     status, output = run([str(checker), str(pairs)], None, 64)
     if status != "ok":
         return f"not compared: checker {status}: {output.strip().splitlines()[-1:] or ''}"
