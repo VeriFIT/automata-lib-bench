@@ -160,17 +160,17 @@ and a suite composing it decides which builds it runs on. Unknown keys are
 errors, and `--list` prints every experiment as resolved: its inputs, settings
 and methods.
 
-| suite           | what for                                                               |
-| --------------- | ---------------------------------------------------------------------- |
-| `tacas-24.toml` | the experiments of the TACAS'24 paper; `@tools` compares the libraries |
-| `quick.toml`    | a cross-section of the others, for checking a change                   |
-| `trim.toml`     | `trim()` against copy + in-place trim                                  |
-| `minimize.toml` | variants and several programs on one revision                          |
-| `reduce.toml`   | `reduce()` of NFAs, of the ranges of NFTs and of NFTs                  |
-| `bdd.toml`      | mata's NFTs as automata with BDDs on transitions against BDD libraries |
-| `raf_rmc.toml`  | regular abstraction frameworks, lazy against explicit                  |
-| `data-structures.toml` | operations bound by mata's set and transition representations   |
-| `smoke.toml`    | `just smoke-test` and CI                                               |
+| suite                  | what for                                                               |
+| ---------------------- | ---------------------------------------------------------------------- |
+| `tacas-24.toml`        | the experiments of the TACAS'24 paper; `@tools` compares the libraries |
+| `quick.toml`           | a cross-section of the others, for checking a change                   |
+| `trim.toml`            | `trim()` against copy + in-place trim                                  |
+| `minimize.toml`        | variants and several programs on one revision                          |
+| `reduce.toml`          | `reduce()` of NFAs, of the ranges of NFTs and of NFTs                  |
+| `bdd.toml`             | mata's NFTs as automata with BDDs on transitions against BDD libraries |
+| `raf_rmc.toml`         | regular abstraction frameworks, lazy against explicit                  |
+| `data-structures.toml` | operations bound by mata's set and transition representations          |
+| `smoke.toml`           | `just smoke-test` and CI                                               |
 
 ### Inputs
 
