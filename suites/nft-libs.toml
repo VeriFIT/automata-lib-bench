@@ -49,7 +49,8 @@ variants = { default = "", noodler = { args = "--jump=no-jump", tools = [
 ] }, minimal = { args = "--minimal=yes", tools = [
   "foma",
 ] }, normalized = { args = "--normalize=yes", tools = [
-  "mata-nft", "openfst",
+  "mata-nft",
+  "openfst",
 ] } }
 inputs = "benchmarks/nfa-bench/benchmarks/nft/**/composition/pair/*.mata"
 
@@ -78,7 +79,8 @@ variants = { default = "", noodler = { args = "--jump=no-jump", tools = [
 ] }, minimal = { args = "--minimal=yes", tools = [
   "foma",
 ] }, normalized = { args = "--normalize=yes", tools = [
-  "mata-nft", "openfst",
+  "mata-nft",
+  "openfst",
 ] } }
 inputs = "benchmarks/nfa-bench/benchmarks/nft/**/apply_language/*.mata"
 

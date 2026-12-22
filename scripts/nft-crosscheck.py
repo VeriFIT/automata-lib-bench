@@ -117,9 +117,7 @@ def compare(checker, baseline, other, scratch):
     pairs = scratch / "pairs.mata"
     pairs.write_text(
         "".join(
-            section.lstrip("@").join(["@", "\n"])
-            if not section.endswith("\n")
-            else section
+            section.lstrip("@").join(["@", "\n"]) if not section.endswith("\n") else section
             for pair in zip(lhs, rhs)
             for section in pair
         ),
@@ -127,22 +125,16 @@ def compare(checker, baseline, other, scratch):
     )
     status, output = run([str(checker), str(pairs)], None, 64)
     if status != "ok":
-        return (
-            f"not compared: checker {status}: {output.strip().splitlines()[-1:] or ''}"
-        )
+        return f"not compared: checker {status}: {output.strip().splitlines()[-1:] or ''}"
     if re.search(r"^result: true$", output, re.MULTILINE):
         return "same"
     return "differs: " + ", ".join(
-        line.removeprefix("mismatch: ")
-        for line in output.splitlines()
-        if line.startswith("mismatch: ")
+        line.removeprefix("mismatch: ") for line in output.splitlines() if line.startswith("mismatch: ")
     )
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument(
         "binaries",
         nargs="+",
@@ -155,9 +147,7 @@ def main():
         type=pathlib.Path,
         help="the built nft-same-relation",
     )
-    parser.add_argument(
-        "--suite", type=pathlib.Path, default=ROOT / "suites/nft-libs.toml"
-    )
+    parser.add_argument("--suite", type=pathlib.Path, default=ROOT / "suites/nft-libs.toml")
     parser.add_argument("--only", help="comma-separated experiments [every one]")
     parser.add_argument(
         "--per-family",
@@ -190,11 +180,7 @@ def main():
     with tempfile.TemporaryDirectory() as scratch_name:
         scratch = pathlib.Path(scratch_name)
         for experiment, spec in specs.items():
-            if (
-                (only and experiment not in only)
-                or "program" not in spec
-                or "inputs" not in spec
-            ):
+            if (only and experiment not in only) or "program" not in spec or "inputs" not in spec:
                 continue
             program = ROOT / spec["program"]
             for name, instance in sample(spec["inputs"], family, args.per_family):
@@ -213,10 +199,7 @@ def main():
                         ]
                         status, output = run(command, timeout, memout)
                         if status == "error":
-                            status = (
-                                "error: "
-                                + (output.strip().splitlines() or [""])[-1][:120]
-                            )
+                            status = "error: " + (output.strip().splitlines() or [""])[-1][:120]
                         dumps[method] = (status, dump)
                         baseline = baseline or method
                 base_status, base_dump = dumps[baseline]
