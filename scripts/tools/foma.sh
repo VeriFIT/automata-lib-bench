@@ -14,13 +14,15 @@ build() {
     local build="$outdir/foma-build" prefix="$outdir/prefix"
     local harness_build="$outdir/harness-build" mata_prefix
 
-    # foma's CMake searches readline.h unless READLINE_INCLUDE_DIRS is set; only
-    # its CLI targets use it.
+    # foma's CMake searches readline.h unless READLINE_INCLUDE_DIRS is set, and
+    # fails when it finds no getopt.h (outside CMake's search path in the dev
+    # shell, which has it only in the compiler's); only its CLI targets use them.
     rm -rf "$build" "$prefix"
     cmake -B "$build" -S "$worktree/foma" \
         -DCMAKE_BUILD_TYPE="$build_mode" \
         -DFOMA_BUILD_SHARED:BOOL=OFF \
-        -DREADLINE_INCLUDE_DIRS="$worktree/foma"
+        -DREADLINE_INCLUDE_DIRS="$worktree/foma" \
+        -DGETOPT_INCLUDE="$worktree/foma"
     cmake --build "$build" --parallel "$jobs" --target foma-static
     # 'cmake --install' would build the CLI too.
     mkdir -p "$prefix/lib" "$prefix/include"
