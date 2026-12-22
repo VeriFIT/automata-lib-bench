@@ -13,6 +13,7 @@
 //   --project-out  whether the synchronized level is removed from the result [yes]
 //   --trim         every composition trimmed, timed as part of it, as z3-noodler's compose(...).trim(): by
 //                  CompositionNormalization::Trim where mata has it, by Nft::trim() after the composition before
+//   --normalization  none (the default) or CompositionNormalization::Full for every composition
 #include <charconv>
 #include <stdexcept>
 #include <string>
@@ -69,6 +70,7 @@ int main(int argc, char** argv) try {
 	const std::string sync{args.option("sync", "1,0")};
 	const std::string project_out{args.option("project-out", "yes")};
 	const std::string trim{args.option("trim", "no")};
+	const std::string normalization{args.option("normalization", "none")};
 	args.done();
 	if (order != "left" && order != "right") { throw std::invalid_argument("unknown --order=" + order); }
 	if (between != "none" && between != "trim" && between != "reduce") {
@@ -82,6 +84,12 @@ int main(int argc, char** argv) try {
 		throw std::invalid_argument("unknown --project-out=" + project_out);
 	}
 	if (trim != "no" && trim != "yes") { throw std::invalid_argument("unknown --trim=" + trim); }
+	if (normalization != "none" && normalization != "full") {
+		throw std::invalid_argument("unknown --normalization=" + normalization);
+	}
+	if (trim == "yes" && normalization == "full") {
+		throw std::invalid_argument("--trim=yes and --normalization=full are mutually exclusive");
+	}
 	const size_t comma{sync.find(',')};
 	if (comma == std::string::npos) { throw std::invalid_argument("--sync=<lhs level>,<rhs level>, not " + sync); }
 	const mata::nft::Level lhs_level{parse_level(std::string_view{sync}.substr(0, comma))};
@@ -98,6 +106,12 @@ int main(int argc, char** argv) try {
 		return bench::measure_auto("composition", [&] {
 			if (trim == "yes") {
 				return compose_trimmed(lhs, rhs, lhs_level, rhs_level, project_out == "yes", jump, mode);
+			}
+			if (normalization == "full") {
+				return mata::nft::compose(
+					lhs, rhs, lhs_level, rhs_level, project_out == "yes", jump, mode,
+					mata::nft::CompositionNormalization::Full
+				);
 			}
 			return mata::nft::compose(lhs, rhs, lhs_level, rhs_level, project_out == "yes", jump, mode);
 		});
