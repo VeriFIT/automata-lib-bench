@@ -12,6 +12,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # nix flake check evaluates the flake and builds checks.x86_64-linux.treefmt,
+  # which fails on any unformatted file; no other checks are defined.
+  flake-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out the mata submodule
+        run: |
+          # The tools-mata flake input is git+file:./subjects/mata.
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          git submodule update --init subjects/mata
+      - uses: DeterminateSystems/nix-installer-action@main
+      - uses: DeterminateSystems/magic-nix-cache-action@main
+      - name: Check the flake and the formatting
+        run: nix flake check
   smoke-test:
     runs-on: ubuntu-latest
     timeout-minutes: 60
