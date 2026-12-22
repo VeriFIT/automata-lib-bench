@@ -33,6 +33,26 @@ extends = "nft-compose-pair"
 description = "Composition of the largest pairs of NFTs, the htmlUnescape-escapeString family"
 inputs = "benchmarks/nfa-bench/benchmarks/nft/**/composition/pair/*htmlUnescape-escapeString*.mata"
 
+[experiment.nft-full-pair]
+extends = "nft-compose-pair"
+description = "Composition with and without full normalization"
+variants = { default = "--mode=auto", full = "--mode=auto --normalization=full" }
+
+[experiment.nft-full-replace]
+extends = "nft-full-pair"
+description = "Replace-construction compositions with and without full normalization"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/composition/construct_replace/*.mata"
+
+[experiment.nft-full-noodlify]
+extends = "nft-full-pair"
+description = "Noodlification compositions with and without full normalization"
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/composition/transducer_product/*.mata"
+
+[experiment.nft-full-sequence]
+extends = "nft-compose-sequence"
+description = "Left-folded compositions with and without full normalization"
+variants = { default = "--order=left", full = "--order=left --normalization=full" }
+
 [experiment.nft-concatenate-pair]
 description = "Epsilon concatenation of two NFTs: keep the connectors or remove epsilon from the result"
 program = "cc-programs/nft-concatenate.cc"
