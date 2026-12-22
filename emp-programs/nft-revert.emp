@@ -1,0 +1,5 @@
+# The reversal of a transducer: the pairs in reverse order, the tapes of every
+# pair swapped (mata's reversal of the flattened word).
+load_automaton t
+r = revert t
+is_empty r

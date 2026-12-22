@@ -1,0 +1,4 @@
+# The minimal deterministic transducer of the same language of pairs.
+load_automaton t
+m = minimize t
+is_empty m

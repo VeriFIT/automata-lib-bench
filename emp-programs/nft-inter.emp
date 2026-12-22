@@ -1,0 +1,6 @@
+# The intersection of two transducers: the pairs both accept, epsilon read as
+# an ordinary symbol on both tapes.
+load_automaton a
+load_automaton b
+i = inter a b
+is_empty i
