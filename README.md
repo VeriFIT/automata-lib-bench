@@ -194,16 +194,17 @@ and a suite composing it decides which builds it runs on. Unknown keys are
 errors, and `--list` prints every experiment as resolved: its inputs, settings
 and methods.
 
-| suite           | what for                                                               |
-| --------------- | ---------------------------------------------------------------------- |
-| `tacas-24.toml` | the experiments of the TACAS'24 paper; `@tools` compares the libraries |
-| `quick.toml`    | a cross-section of the others, for checking a change                   |
-| `trim.toml`     | `trim()` against copy + in-place trim                                  |
-| `minimize.toml` | variants and several programs on one revision                          |
-| `reduce.toml`   | `reduce()` of NFAs, of the ranges of NFTs and of NFTs                  |
-| `bdd.toml`      | mata's NFTs as automata with BDDs on transitions against BDD libraries |
-| `raf_rmc.toml`  | regular abstraction frameworks, lazy against explicit                  |
-| `smoke.toml`    | `just smoke-test` and CI                                               |
+| suite                  | what for                                                               |
+| ---------------------- | ---------------------------------------------------------------------- |
+| `tacas-24.toml`        | the experiments of the TACAS'24 paper; `@tools` compares the libraries |
+| `quick.toml`           | a cross-section of the others, for checking a change                   |
+| `trim.toml`            | `trim()` against copy + in-place trim                                  |
+| `minimize.toml`        | variants and several programs on one revision                          |
+| `reduce.toml`          | `reduce()` of NFAs, of the ranges of NFTs and of NFTs                  |
+| `bdd.toml`             | mata's NFTs as automata with BDDs on transitions against BDD libraries |
+| `raf_rmc.toml`         | regular abstraction frameworks, lazy against explicit                  |
+| `data-structures.toml` | operations bound by mata's set and transition representations          |
+| `smoke.toml`           | `just smoke-test` and CI                                               |
 
 ### Inputs
 
@@ -483,6 +484,19 @@ printed several times per run, and the column holds the sum. Names are
 `cc-programs/trim.cc` (out-of-place `trim()` against copy + in-place `trim()`,
 on the inputs and on their product) and `cc-programs/minimize.cc` (an algorithm
 per variant) are complete examples.
+
+`cc-programs/data-structure-ops.cc` and `cc-programs/remaining-structure-ops.cc`
+(`suites/data-structures.toml`) time the operations whose cost is mostly
+mata's state sets, posts and deltas, each under its own name: intersection
+emptiness, union of posts, membership of the words up to length 2, collapses
+and shortest words of NFAs; chain emptiness of NFT sequences; determinization,
+inclusion, evaluation and simulation of generated ranked tree automata
+(`--kind=ta --seed=N`, the seed picking the operation); literal replacement
+(`--kind=replace` with the rule and the input word as options),
+noodlification, epsilon removal, NFT products and interval NFAs (`--kind=`).
+Automata without a word up to length 2 get no `membership` time, as the loop
+would call no library code. `inputs/data-structure-noodles/` holds generated
+segment automata, from one to four epsilons between segments.
 
 ### NFT programs
 

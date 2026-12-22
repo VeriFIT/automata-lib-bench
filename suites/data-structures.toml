@@ -1,0 +1,154 @@
+# Operations whose cost is dominated by mata's set and transition representations (state sets, posts, deltas), each
+# timed on its own on real corpora: the NFA set operations, chain emptiness of NFTs and ranked tree automata
+# (cc-programs/data-structure-ops.cc), and literal replacement, noodlification, epsilon removal, NFT products and
+# interval automata (cc-programs/remaining-structure-ops.cc). They need a mata with nft/chain.hh and nfaintv, which the
+# pinned subjects/mata lacks, so they run on devel. Mata's #1271 was measured with a duplicate base as noise control:
+#
+#   scripts/bench.py suites/data-structures.toml
+#   scripts/bench.py suites/data-structures.toml --repeat 3 <base>=base <candidate>=candidate <base>=control
+
+[defaults]
+timeout = 30
+jobs = 8
+repeat = 3
+memout = 8
+pin = true
+build_mode = "Release"
+metrics = [
+  "operation",
+  "intersection_empty",
+  "union_post",
+  "membership",
+  "collapse",
+  "predicate_collapse",
+  "shortest_words",
+  "chain_empty",
+  "complete",
+  "ta_determinize",
+  "ta_inclusion",
+  "ta_evaluate",
+  "ta_simulation",
+  "replace_literal",
+  "replace_apply",
+  "noodlify",
+  "noodlify_intv",
+  "inclusion",
+  "remove_epsilon",
+  "compose",
+  "product_empty",
+  "complement",
+  "universal",
+  "interval_product",
+  "interval_remove_epsilon",
+  # Sizes and answers, which must not differ between revisions.
+  "targets",
+  "accepted",
+  "collapsed_states",
+  "predicate_states",
+  "shortest_count",
+  "result",
+  "is_complete",
+  "states",
+  "transitions",
+  "image_states",
+  "segments",
+  "counters",
+  "noodles",
+  "included",
+  "composed_states",
+  "empty",
+  "complement_states",
+  "is_universal",
+  "product_states",
+]
+builds = ["devel"]
+
+[experiment.nfa-inclusion]
+description = "Set-heavy NFA operations on the Automata inclusion corpus, paired left and right automata"
+program = "cc-programs/data-structure-ops.cc"
+inputs = [
+  { glob = "benchmarks/nfa-bench/benchmarks/nfa/automata_inclusion/*-lhs.mata", columns = [
+    "{path}",
+    "{stem}-rhs.mata",
+  ] },
+]
+
+[experiment.nfa-noodler-reduce]
+description = "Set-heavy NFA operations on the Noodler reduction corpus"
+program = "cc-programs/data-structure-ops.cc"
+inputs = ["benchmarks/nfa-bench/benchmarks/nfa/z3-noodler-reduce/**/*.mata"]
+
+[experiment.nfa-noodler]
+description = "Set-heavy NFA operations on the Noodler corpus"
+program = "cc-programs/data-structure-ops.cc"
+inputs = ["inputs/bench-single-z3-noodler.input"]
+
+[experiment.nft-chain]
+description = "Chain emptiness and completeness on real transducer composition sequences"
+program = "cc-programs/data-structure-ops.cc"
+variants = { chain = "--kind=chain" }
+inputs = [
+  "benchmarks/nfa-bench/benchmarks/nft/non-incremental-QF_SLIA-20230403-webapp/composition/sequence/*.mata",
+  "benchmarks/nfa-bench/benchmarks/nft/non-incremental-QF_SLIA-20230331-transducer-plus/composition/sequence/*.mata",
+  "benchmarks/nfa-bench/benchmarks/nft/parametric/**/composition/sequence/*.mata",
+]
+timeout = 60
+
+[experiment.tree-operations]
+description = "Determinization, antichain inclusion, bottom-up evaluation and simulation on generated ranked automata"
+program = "cc-programs/data-structure-ops.cc"
+inputs = ["cc-programs/data-structure-ta.input"]
+
+[experiment.literal-replacement]
+description = "Construction and application of reluctant literal replacement transducers"
+program = "cc-programs/remaining-structure-ops.cc"
+inputs = ["cc-programs/data-structure-replace.input"]
+
+[experiment.explicit-noodles]
+description = "Lazy noodlification of segment automata with several epsilons"
+variants = { explicit = "--kind=noodlify" }
+program = "cc-programs/remaining-structure-ops.cc"
+inputs = ["inputs/data-structure-noodles/*.mata"]
+
+[experiment.interval-noodles]
+description = "Noodlification of the same segment automata as interval NFAs"
+variants = { interval = "--kind=noodlify-intv" }
+program = "cc-programs/remaining-structure-ops.cc"
+inputs = ["inputs/data-structure-noodles/*.mata"]
+
+[experiment.nfa-inclusion-epsilon]
+description = "Inclusion and epsilon removal on the Automata inclusion corpus"
+variants = { inclusion = "--kind=nfa-inclusion" }
+program = "cc-programs/remaining-structure-ops.cc"
+inputs = [
+  { glob = "benchmarks/nfa-bench/benchmarks/nfa/automata_inclusion/*-lhs.mata", columns = [
+    "{path}",
+    "{stem}-rhs.mata",
+  ] },
+]
+
+[experiment.nfa-epsilon]
+description = "Epsilon removal on the Noodler corpus"
+variants = { epsilon = "--kind=nfa-epsilon" }
+program = "cc-programs/remaining-structure-ops.cc"
+inputs = ["inputs/bench-single-z3-noodler.input"]
+
+[experiment.nft-operations]
+description = "Composition, product emptiness, complement and universality of webapp NFT pairs"
+variants = { nft = "--kind=nft" }
+program = "cc-programs/remaining-structure-ops.cc"
+inputs = [
+  "benchmarks/nfa-bench/benchmarks/nft/non-incremental-QF_SLIA-20230403-webapp/composition/pair/*.mata",
+]
+timeout = 60
+
+[experiment.interval-products]
+description = "Product and epsilon removal of interval NFAs on the Automata inclusion corpus"
+variants = { interval = "--kind=interval" }
+program = "cc-programs/remaining-structure-ops.cc"
+inputs = [
+  { glob = "benchmarks/nfa-bench/benchmarks/nfa/automata_inclusion/*-lhs.mata", columns = [
+    "{path}",
+    "{stem}-rhs.mata",
+  ] },
+]
