@@ -1,12 +1,17 @@
 # Automata with BDDs on their transitions: mata's NFTs used as such automata
 # (mata-bdd: one NFT level per variable of the bitvector) against libraries
 # built on BDDs, on the experiments of the TACAS'24 suite whose inputs have
-# bitvector alphabets. cudd (symbolic NFAs over CUDD's BDDs) is the baseline of
-# the report; mona (MONA's DFA library) determinizes every input when loading
-# it; mata is mata's own way, mintermizing the inputs into explicit NFAs.
-# Compare the operations, not the runtime: the 'operation' column sums the
-# operations of the program, without the parsing and the construction of the
-# automata (columns 'parsing'/'mataparsing', 'construction', 'mataminterm').
+# bitvector alphabets, and on bits-wide (scripts/gen_bits_wide.py), whose
+# minterms grow exponentially with the number of variables. cudd (symbolic NFAs
+# over CUDD's BDDs) is the baseline of the report; mona (MONA's DFA library)
+# determinizes every input when loading it; mata is mata's own way,
+# mintermizing the inputs into explicit NFAs.
+# 'operation' sums the operations of the program only. Each library also turns
+# the parsed guards into its own representation first ('construction';
+# 'mataminterm' and 'mataconstruction' for mata), which for mona includes the
+# determinization and for mata the mintermization: compare those plus
+# 'operation' too, not only 'operation'. Parsing ('parsing', 'mataparsing') is
+# the harness' front end, not the library's, and 'runtime' adds process start.
 #
 #   scripts/bench.py suites/bdd.toml --fetch-from ../mata --repeat 3
 #   scripts/bench.py suites/bdd.toml --only lia-symbolic mata-bdd:v1.32.45-dev.57,devel cudd:3.0.0
@@ -25,10 +30,47 @@ include = [
   ] },
 ]
 
+[experiment.bits-wide-inter]
+program = "emp-programs/bool_comb_inter_sat.emp"
+inputs = "inputs/bench-double-bits-wide-inter.input"
+
+[experiment.bits-wide-incl]
+program = "emp-programs/automata_inclusion.emp"
+inputs = "inputs/bench-double-bits-wide-incl.input"
+
+# Projection (existential quantification of the first variable), which needs
+# the guards as Boolean functions: mata's explicit minterms cannot project, so
+# 'mata' fails these (ERR), and mona determinizes in dfaProject.
+[experiment.lia-exists-compl]
+program = "emp-programs/exists_complement.emp"
+inputs = "inputs/bench-single-presburger-complement.input"
+
+[experiment.lia-exists-incl]
+program = "emp-programs/exists_inclusion.emp"
+inputs = "inputs/bench-single-presburger-complement.input"
+
+[experiment.bits-wide-exists-compl]
+program = "emp-programs/exists_complement.emp"
+inputs = "inputs/bench-single-bits-wide.input"
+
+[experiment.bits-wide-exists-incl]
+program = "emp-programs/exists_inclusion.emp"
+inputs = "inputs/bench-single-bits-wide.input"
+
 [defaults]
 timeout = 60
+# Conservative defaults: two 4-GiB workers, not six 8-GiB ones. Override these
+# only when the host has room for jobs * memout plus everything else on it.
+jobs = 2
 # A determinization that blows up (mona's loading, complements) fails the run
 # as a memout rather than taking the machine down.
-memout = 8
-metrics = ["operation", "runtime"]
+memout = 4
+# The standard reports have no derived solve column; analyse.py in EXP-2 sums it.
+metrics = [
+  "operation",
+  "construction",
+  "mataminterm",
+  "mataconstruction",
+  "runtime",
+]
 builds = ["cudd:3.0.0", "mata-bdd:devel", "mona:1.4-18", "mata:devel"]
