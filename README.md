@@ -582,14 +582,19 @@ and `rmc/<source>` included, one file per operation, one `@NFT-explicit` section
 since `f4adcabd`. Six programs take one such file; their variants compute the
 same result in different ways:
 
-| Program              | Variants (`--<option>=`)                                                                                                                           | Times                              |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| `nft-compose.cc`     | `order=left\|right`, `between=none\|trim\|reduce`, `mode=auto\|general`, `jump`, `sync=<l>,<r>`, `project-out=yes\|no`, `normalization=none\|full` | `composition`, `trim`, `reduce`    |
-| `nft-concatenate.cc` | `use-epsilon=yes\|no`                                                                                                                              | `concatenation`                    |
-| `nft-apply.cc`       | `direction=forward\|backward`, `via=apply\|compose\|word\|invert`, `jump`                                                                          | `to_nfa`, `apply`                  |
-| `nft-project.cc`     | `keep=0\|1`, `then=none\|reduce\|minimize`, `report-input=no\|yes` (the input's `input_states`, `input_useful_states`)                             | `projection`, `reduce`, `minimize` |
-| `nft-transform.cc`   | `operation=invert\|trim\|reduce\|determinize\|remove-epsilon`                                                                                      | the operation                      |
-| `nft-inclusion.cc`   | `operation=included\|equivalent`, `against=reduce\|next`, `jump`                                                                                   | the operation                      |
+| Program              | Variants (`--<option>=`)                                                                                                                           | Times                                                |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `nft-compose.cc`     | `order=left\|right`, `between=none\|trim\|reduce`, `mode=auto\|general`, `jump`, `sync=<l>,<r>`, `project-out=yes\|no`, `normalization=none\|full` | `composition`, `trim`, `reduce`                      |
+| `nft-concatenate.cc` | `use-epsilon=yes\|no`                                                                                                                              | `concatenation`                                      |
+| `nft-apply.cc`       | `direction=forward\|backward`, `via=apply\|compose\|word\|invert`, `jump`                                                                          | `to_nfa`, `apply`                                    |
+| `nft-project.cc`     | `keep=0\|1`, `then=none\|reduce\|minimize\|remove-epsilon-reduce`, `report-input=no\|yes` (the input's `input_states`, `input_useful_states`)      | `projection`, `remove-epsilon`, `reduce`, `minimize` |
+| `nft-transform.cc`   | `operation=invert\|trim\|reduce\|determinize\|remove-epsilon`                                                                                      | the operation                                        |
+| `nft-inclusion.cc`   | `operation=included\|equivalent`, `against=reduce\|next`, `jump`                                                                                   | the operation                                        |
+
+`then=remove-epsilon-reduce` reproduces Noodler's projection pipeline. `build_version.sh` passes the exact Mata source
+checkout to the program build: revisions with the internal projection bisimulation reducer (VeriFIT/mata#1306) use it,
+and older revisions fall back to public simulation-based `nfa::reduce()`. The `nft-noodlify-projection` experiment runs
+this variant on both levels of the curated `noodlify_projection` corpus.
 
 `jump=repeat-symbol|no-jump` is the `mata::nft::JumpMode` of the operation. With mata's default, `repeat-symbol`,
 `mode=auto` composes by the general algorithm, or, since VeriFIT/mata#996, by the fast one when neither NFT has a jump,

@@ -173,7 +173,8 @@ build_program() {
         die "C++ programs live in cc-programs/, not in $(dirname "$program")"
     name=$(basename "$program" .cc)
     cmake -B "$outdir/programs" -S "$rootdir/cc-programs" \
-        -DCMAKE_BUILD_TYPE="$build_mode" -DCMAKE_PREFIX_PATH="$outdir/prefix" >/dev/null
+        -DCMAKE_BUILD_TYPE="$build_mode" -DCMAKE_PREFIX_PATH="$outdir/prefix" \
+        -DMATA_SOURCE_DIR="$outdir/src" >/dev/null
     cmake --build "$outdir/programs" --parallel "$jobs" --target "$name"
     echo "[done] $outdir/programs/$name"
 }
