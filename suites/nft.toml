@@ -115,6 +115,12 @@ program = "cc-programs/nft-project.cc"
 variants = { domain = "--keep=0", range = "--keep=1", range-reduce = "--keep=1 --then=reduce", range-minimize = "--keep=1 --then=minimize" }
 inputs = "benchmarks/nfa-bench/benchmarks/nft/**/projection/*.mata"
 
+[experiment.nft-noodlify-projection]
+description = "Noodler's projection, epsilon removal and projection-specific reduction sequence on its segments"
+program = "cc-programs/nft-project.cc"
+variants = { input = "--keep=0 --then=remove-epsilon-reduce", output = "--keep=1 --then=remove-epsilon-reduce" }
+inputs = "benchmarks/nfa-bench/benchmarks/nft/**/noodlify_projection/*.mata"
+
 # Optional input diagnostics; use the ordinary nft-project variants for performance comparisons.
 [experiment.nft-project-input-stats]
 extends = "nft-project"
