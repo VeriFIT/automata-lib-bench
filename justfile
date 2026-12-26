@@ -133,6 +133,18 @@ alias c := clean
 clean DAYS="30" *OPTS:
 	./scripts/clean_versions.sh --older-than {{ DAYS }} {{ OPTS }}
 
+# Run CMD, which keeps SLOTS CPUs busy, once that many compile slots are free. All builds of the user share the slots.
+# CMD gets JOBS and the like set to SLOTS. For tests and other long commands, but not for measurements, which claim
+# their CPUs with 'scripts/cpu_slots.py'. Example:
+# just heavy 4 make --jobs=4
+[no-cd]
+[positional-arguments]
+heavy SLOTS +CMD:
+	#!/usr/bin/env bash
+	set -euo pipefail
+	[[ -n "${CCACHE_PREFIX:-}" ]] || { echo "error: run this in the Nix development shell" >&2; exit 1; }
+	exec "$CCACHE_PREFIX" --slots="$@"
+
 # Lists result directories whose newest file is at least DAYS days old. Entries
 # in results/keep.txt and symlink targets elsewhere under results/ are kept.
 clean-results DAYS="90" *OPTS:
