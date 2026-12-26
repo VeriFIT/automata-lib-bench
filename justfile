@@ -111,6 +111,15 @@ compare PROGRAM INPUT +ARGS:
 suite SUITE *ARGS:
 	./scripts/bench.py {{ SUITE }} {{ ARGS }}
 
+# Decides whether the revision CANDIDATE is faster than BASE, by default on suites/quick.toml: builds both and a
+# second BASE as the control, claims CPUs, measures in rounds until the result is clear and prints one verdict.
+# Example: just ab devel my-branch --fetch-from ~/projects/mata
+# Example: just ab HEAD^ HEAD suites/nft.toml --only nft-compose
+# Example: just ab devel pr-branch --program cc-programs/trim.cc --input inputs/bench-double-bool-comb-cox.input --metric trim
+[positional-arguments]
+ab BASE CANDIDATE *ARGS:
+	./scripts/ab.py run "$@"
+
 # Regenerates the tables and plots of a finished run (a results/data/<dir>, or a single .csv).
 # Example: just report results/data/words_of_lengths-10-2026-10-08-14-00-00 --metric words_of_lengths
 report RUN *OPTS:

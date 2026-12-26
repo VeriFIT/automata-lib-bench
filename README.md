@@ -348,12 +348,13 @@ per-repeat tables are kept in `<csv>-repeats/`. `--memout <GB>` caps the
 memory of every run, which is what fills the _memouts_ column of the report.
 
 Several measurements can share the machine when each runs on CPUs of its own.
-`scripts/cpu_slots.py --cpus <n> [--memory <GB>] -- <command>` waits until `n`
-CPUs are idle and the memory is available, claims them (a lock file per CPU in
+`scripts/cpu_slots.py --cpus <n> [--memory <GB>] -- <command>` waits until the
+memory is available, claims `n` CPUs (a lock file per CPU in
 `/tmp/alb-cpu-slots`, held while the command runs) and runs the command pinned
-to them; `bench.py` then pins its workers within those CPUs only. CPU 0 is never
-claimed, and CPUs kept busy by processes outside the slots are skipped, so the
-machine fills up with concurrent runs without two of them sharing a CPU:
+to them once they are idle; `bench.py` then pins its workers within those CPUs
+only. Builds in Mata's development shells stay off claimed CPUs, and CPUs that
+other processes keep busy are given back. CPU 0 is never claimed. The machine so
+fills up with concurrent runs without two of them sharing a CPU:
 
 ```shell
 scripts/cpu_slots.py --cpus 4 --memory 16 -- scripts/bench.py suites/nft-libs.toml --jobs 4
@@ -361,6 +362,23 @@ scripts/cpu_slots.py --cpus 4 --memory 16 -- scripts/bench.py suites/nft-libs.to
 
 Builds started by such a run use only its CPUs, so build before claiming many
 slots for a long time, or claim more CPUs than `--jobs`.
+
+### Is a change faster?
+
+`just ab <base> <candidate>` answers this with one verdict per experiment:
+_faster_, _slower_, _no change_ (within `--threshold`, 2% by default) or
+_unclear_. It builds the base twice, and the second build is the control: it shows
+what the measurement makes of no change. All three run on every instance in
+rounds with rotating order, on claimed CPUs, until the 99% confidence intervals
+of the total time and of the geometric mean are clear, or `--rounds` is reached.
+Different answers, and instances that only the base finishes, are reported
+before any time.
+
+```shell
+just ab devel my-branch --fetch-from ~/projects/mata
+just ab HEAD^ HEAD suites/nft.toml --only nft-compose
+scripts/ab.py report results/data/ab-2026-12-26-01-00-00 # compare a run again
+```
 
 ## What is measured: programs
 

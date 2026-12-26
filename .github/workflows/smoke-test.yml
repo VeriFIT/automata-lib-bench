@@ -47,6 +47,8 @@ jobs:
       - uses: DeterminateSystems/magic-nix-cache-action@main
       - name: Set up pycobench
         run: nix develop --command just build
+      - name: Test the comparison of revisions
+        run: nix develop --command python3 -m unittest discover --start-directory scripts
       - name: Compare the pinned mata against its parent
         run: nix develop --command just smoke-test
       - name: Check the run's outputs
