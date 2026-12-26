@@ -115,6 +115,8 @@ suite SUITE *ARGS:
 # second BASE as the control, claims CPUs, measures in rounds until the result is clear and prints one verdict.
 # Example: just ab devel my-branch --fetch-from ~/projects/mata
 # Example: just ab HEAD^ HEAD suites/nft.toml --only nft-compose
+# Resume a named run by repeating the same command with --output-dir NAME --resume.
+# Exit 3 means the comparison completed but was inconclusive; execution errors use 2.
 # Example: just ab devel pr-branch --program cc-programs/trim.cc --input inputs/bench-double-bool-comb-cox.input --metric trim
 [positional-arguments]
 ab BASE CANDIDATE *ARGS:

@@ -380,6 +380,25 @@ just ab HEAD^ HEAD suites/nft.toml --only nft-compose
 scripts/ab.py report results/data/ab-2026-12-26-01-00-00 # compare a run again
 ```
 
+To resume after an interruption, repeat the same command with `--resume`.
+Use an explicit `--output-dir` to name the run on both calls:
+
+```shell
+just ab HEAD^ HEAD suites/nft.toml --only nft-compose --output-dir compose-ab
+just ab HEAD^ HEAD suites/nft.toml --only nft-compose --output-dir compose-ab --resume
+```
+
+Resume requires the same resolved Git commits, settings, suites (including
+includes), programs and expanded input files. Keep those files unchanged while
+measuring. Older runs without provenance cannot be resumed, but can still be
+reported. A resumed run keeps the completed rounds and restarts the
+interrupted round, saving its partial results and log under `interrupted/`.
+A finished run is reported without building again or claiming CPUs.
+
+Exit status `0` means not slower; `1` means slower, different answers or lost
+instances; `2` means an execution error; `3` means the measurement completed but
+was inconclusive (for example, because of noise or times below the floor).
+
 ## What is measured: programs
 
 An experiment's program is run on every instance (line) of its inputs, each

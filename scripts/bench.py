@@ -377,6 +377,11 @@ def generate_input(generator, where):
     return lines
 
 
+def generated_input_text(plan, name, source):
+    lines = generate_input(source, f"{plan.source} [experiment.{plan.name}] inputs '{name}'")
+    return "".join(";".join(line) + "\n" for line in lines)
+
+
 def materialize_inputs(plan, run_dir):
     """Writes the generated input lists into the run and returns the paths of all of them,
     relative to the root."""
@@ -385,10 +390,9 @@ def materialize_inputs(plan, run_dir):
         if isinstance(source, str):
             paths.append(source)
             continue
-        lines = generate_input(source, f"{plan.source} [experiment.{plan.name}] inputs '{name}'")
         path = run_dir / "inputs" / f"{name}.input"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("".join(";".join(line) + "\n" for line in lines))
+        path.write_text(generated_input_text(plan, name, source))
         paths.append(os.path.relpath(path, ROOT))
     return paths
 
@@ -532,7 +536,8 @@ class Resolver:
         self.fetch(subject)
         # A branch of a --fetch-from clone first, then its remote-tracking branch (the subject's own 'origin/devel'
         # is only as fresh as the subject's last fetch), then whatever git resolves.
-        for candidate in (f"fetched/{rev}", f"fetched-remotes/{rev}", rev):
+        pinned = re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", rev)
+        for candidate in [rev] if pinned else [f"fetched/{rev}", f"fetched-remotes/{rev}", rev]:
             result = subprocess.run(
                 ["git", "-C", str(subject), "rev-parse", "--verify", "--quiet", f"{candidate}^{{commit}}"],
                 capture_output=True,
@@ -818,7 +823,7 @@ def describe(plan, resolver):
 # === Command line ===
 
 
-def parse_args():
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(
         prog="scripts/bench.py",
         allow_abbrev=False,
@@ -887,7 +892,7 @@ def parse_args():
     parser.add_argument("-d", "--test-run", action="store_true", help="only run the first benchmark of each input")
     parser.add_argument("-R", "--no-report", dest="report", action="store_false", help="skip the plots and tables")
     # Intermixed: builds and suites may come before, between and after options.
-    return parser.parse_intermixed_args()
+    return parser.parse_intermixed_args(argv)
 
 
 def adhoc_table(args):
@@ -905,12 +910,8 @@ def adhoc_table(args):
     return table
 
 
-def main():
-    args = parse_args()
-    if args.list_tools:
-        os.execv(ROOT / "scripts/build_version.sh", [str(ROOT / "scripts/build_version.sh"), "--list-tools"])
-    os.chdir(ROOT)
-
+def plan_runs(args):
+    """Resolves the suites and the command line into the plans to run."""
     suite_paths = [Path(t) for t in args.targets if t.endswith(".toml")]
     specs = [t for t in args.targets if not t.endswith(".toml")]
     cli_settings = {
@@ -932,7 +933,7 @@ def main():
         if args.program or args.input or args.variant or args.name:
             die("--program, --input, --variant and --name define an ad hoc experiment, not one of a suite")
         for path in suite_paths:
-            load_suite(Path.cwd() / path, suites)
+            load_suite(ROOT / path, suites)
         names = list(suites.experiments)
         if args.only:
             names = [n.strip() for n in args.only.split(",") if n.strip()]
@@ -962,6 +963,15 @@ def main():
             die(f"experiment name '{name}' is not [A-Za-z0-9_.-]+; pass --name")
         plans = [make_plan(name, "command line", adhoc_table(args), [], cli_settings, specs, {})]
         run_name = name
+    return suites, plans, run_name, bool(suite_paths)
+
+
+def main():
+    args = parse_args()
+    if args.list_tools:
+        os.execv(ROOT / "scripts/build_version.sh", [str(ROOT / "scripts/build_version.sh"), "--list-tools"])
+    os.chdir(ROOT)
+    suites, plans, run_name, suite_run = plan_runs(args)
 
     if args.list:
         resolver = Resolver(dry=True)
@@ -973,12 +983,12 @@ def main():
     builder = Builder(args.force)
     stamp = datetime.datetime.now().strftime("%Y-%m-%d-%H-%M-%S")
     base = ROOT / "results/data" / (args.output_dir or f"{run_name}-{stamp}")
-    if suite_paths:
+    if suite_run:
         print(f"[!] Suite run: {os.path.relpath(base, ROOT)}")
     for plan in plans:
-        if suite_paths:
+        if suite_run:
             print(f"========== {plan.name} ==========")
-        run_plan(plan, base / plan.name if suite_paths else base, resolver, builder, args, suites.files)
+        run_plan(plan, base / plan.name if suite_run else base, resolver, builder, args, suites.files)
 
 
 if __name__ == "__main__":
