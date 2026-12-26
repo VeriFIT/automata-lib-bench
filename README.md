@@ -42,7 +42,9 @@ Everything is driven through [`just`](https://github.com/casey/just) recipes
   once, counted over all builds of the user, including those of Mata, and they
   stay off the CPUs claimed with `scripts/cpu_slots.py`. The default is seven
   eighths of the cores, and `JOBS` (compile jobs, not `--jobs`) defaults to the
-  same number; `COMPILE_SLOTS=0` removes the limit.
+  same number; `COMPILE_SLOTS=0` removes the limit. `just heavy <slots> <command>`
+  makes any other command wait for that many free slots; do not use it for
+  measurements.
 - **Without Nix**: install [`just`](https://just.systems/man/en/packages.html)
   1.38 or newer and run `just bootstrap` once. On Debian 13 (or newer) it installs
   everything: GCC >= 14, cmake, git, Python >= 3.13 with headers, `time`, `uv`,
