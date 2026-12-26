@@ -36,6 +36,13 @@ Everything is driven through [`just`](https://github.com/casey/just) recipes
   operations are also exposed directly as `nix run .#<name>` (e.g.
   `nix run .#build`, `nix run .#smoke-test`) -- these just run the matching
   `just` recipe inside the flake's own devShell.
+  Builds of the tools with CMake go through `ccache`, so a revision recompiles
+  only what differs from the revisions built before; `CCACHE_DISABLE=1` builds
+  without it. At most `COMPILE_SLOTS` compilers started through `ccache` run at
+  once, counted over all builds of the user, including those of Mata, and they
+  stay off the CPUs claimed with `scripts/cpu_slots.py`. The default is seven
+  eighths of the cores, and `JOBS` (compile jobs, not `--jobs`) defaults to the
+  same number; `COMPILE_SLOTS=0` removes the limit.
 - **Without Nix**: install [`just`](https://just.systems/man/en/packages.html)
   1.38 or newer and run `just bootstrap` once. On Debian 13 (or newer) it installs
   everything: GCC >= 14, cmake, git, Python >= 3.13 with headers, `time`, `uv`,
