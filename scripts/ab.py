@@ -16,21 +16,32 @@ usage:
   scripts/ab.py run BASE CANDIDATE [SUITE.toml...] [options]
   scripts/ab.py report results/data/<run>
 
-Exit status: 0 not slower, 1 slower, other answers or lost instances, 3 unclear.
+Exit status: 0 not slower; 1 slower, other answers or lost instances;
+2 execution error; 3 completed but inconclusive.
 """
 
 import argparse
+import csv
 import datetime
+import fcntl
+import glob
+import hashlib
+import io
 import json
 import math
+import os
 import re
+import signal
 import statistics
 import subprocess
 import sys
+import tempfile
+import traceback
 from pathlib import Path
 
 import bench
 import merge_repeats
+from write_manifest import sha256
 
 ROOT = bench.ROOT
 ROLES = ("base", "cand", "control")
@@ -55,6 +66,9 @@ T_995 = [
     2.947,
 ]
 T_995 += [2.921, 2.898, 2.878, 2.861, 2.845]
+
+EXECUTION_ERROR = 2
+INCONCLUSIVE = 3
 MAX_ROUNDS = len(T_995) + 1
 SIZE_METRICS = ("states", "transitions")
 
@@ -186,6 +200,8 @@ def answers(rounds):
 
 
 def analyze(config, rounds):
+    if not all(rounds):
+        sys.exit("error: a finished A/B round has no result data")
     limit = math.log1p(config["threshold"])
     groups = {}
     for key in rounds[0]:
@@ -281,7 +297,10 @@ def report(results, config, rounds):
     verdicts = {verdict(r) for r in results}
     if verdicts & {"DIFFERENT ANSWERS", "LOST INSTANCES", "slower", "mixed"}:
         return 1
-    return 0 if verdicts <= {"faster", "no change"} else 3
+    if verdicts <= {"faster", "no change"}:
+        return 0
+    print("A/B comparison completed but was inconclusive (exit 3).")
+    return INCONCLUSIVE
 
 
 def finished_rounds(directory, config):
@@ -304,28 +323,144 @@ def bench_command(config, order, output_dir, *options):
     ]
 
 
+def fingerprint(config, memory):
+    """Hash the files and settings of the exact plans bench.py will run."""
+    argv = bench_command(config, ORDERS[0], "unused")[2:]
+    suites, plans, _, _ = bench.plan_runs(bench.parse_args(argv))
+    if not plans:
+        sys.exit("error: no experiments to measure")
+    digest = hashlib.sha256()
+
+    def add(value):
+        digest.update((json.dumps(value, sort_keys=True) + "\n").encode())
+
+    files = {}
+
+    def file_digest(path):
+        path = ROOT / path
+        if path not in files:
+            if not path.is_file():
+                sys.exit(f"error: cannot fingerprint benchmark file {path}")
+            files[path] = sha256(path)
+        return files[path]
+
+    def add_argument(token):
+        """Adds the files an argument names, if any: it may also be a word or an option."""
+        # pycobench expands only arguments with '*'.
+        paths = sorted(glob.glob(token, root_dir=ROOT)) if "*" in token else [token]
+        add([(path, file_digest(path) if (ROOT / path).is_file() else None) for path in paths])
+
+    add(("ab-run-v1", config, memory, ORDERS))
+    for path in (
+        "scripts/bench.py",
+        "scripts/build_version.sh",
+        "scripts/cpu_slots.py",
+        "scripts/run_pyco.sh",
+        f"scripts/tools/{config['tool']}.sh",
+    ):
+        add((path, file_digest(path)))
+    for name in ("automata-program-parser", "pycobench"):
+        path = ROOT / "harnesses" / name
+        if not (path / ".git").exists():
+            sys.exit(f"error: cannot fingerprint uninitialized harness {path}")
+        git = ["git", "-C", str(path)]
+        add((name, bench.run_output([*git, "rev-parse", "HEAD"])))
+        changes = subprocess.check_output([*git, "diff", "--no-ext-diff", "--no-textconv", "--binary", "HEAD"])
+        add(hashlib.sha256(changes).hexdigest())
+        untracked = subprocess.check_output([*git, "ls-files", "--others", "--exclude-standard", "-z"])
+        add([(os.fsdecode(p), file_digest(path / os.fsdecode(p))) for p in untracked.split(b"\0") if p])
+    add([(str(path), file_digest(path)) for path in suites.files])
+    for plan in plans:
+        add((plan.name, plan.settings, plan.variants, plan.variant_tools))
+        add([(path, file_digest(path)) for path in plan.programs])
+        if any(bench.program_kind(path) == "cc" for path in plan.programs):
+            cc = ROOT / "cc-programs"
+            files_to_build = [cc / "CMakeLists.txt", *sorted(cc.rglob("*.hh"))]
+            add([(str(path), file_digest(path)) for path in files_to_build])
+        for name, source in plan.inputs:
+            if isinstance(source, str):
+                data = (ROOT / source).read_bytes()
+                add((name, source, hashlib.sha256(data).hexdigest()))
+                text = data.decode()
+            else:
+                text = bench.generated_input_text(plan, name, source)
+                add((name, hashlib.sha256(text.encode()).hexdigest()))
+            for row in csv.reader(io.StringIO(text, newline=""), delimiter=";"):
+                for token in row:
+                    add_argument(token)
+        for arguments in plan.variants.values():
+            for argument in arguments:
+                add_argument(argument)
+    return digest.hexdigest()
+
+
+def lock_run(directory, fd):
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        sys.exit(f"error: another process is running A/B in {directory}")
+
+
+def run_step(directory, config, name, order, lock, *options):
+    output = directory / name
+    log_path = directory / f"{name}.log"
+    if output.exists() or log_path.exists():
+        archive = directory / "interrupted"
+        archive.mkdir(exist_ok=True)
+        saved = Path(tempfile.mkdtemp(prefix=f"{name}-", dir=archive))
+        for path in (output, log_path):
+            if path.exists():
+                path.rename(saved / path.name)
+    relative = output.relative_to((ROOT / "results/data").resolve())
+    with log_path.open("w") as log:
+        command = bench_command(config, order, relative, *options)
+        # The noninteractive workers inherit the run lock on stdin, even if their launcher dies.
+        status = subprocess.run(command, stdin=lock, stdout=log, stderr=subprocess.STDOUT).returncode
+    if status != 0:
+        stage = "preflight" if name == "build" else f"measuring {name}"
+        sys.exit(f"error: {stage} failed (exit {status}), see {log_path}")
+    (output / "done").touch()
+
+
+def completed(directory, config):
+    rounds = finished_rounds(directory, config)
+    if len(rounds) > config["rounds"] or any(
+        not (directory / f"round-{i + 1}" / "done").is_file() for i in range(len(rounds))
+    ):
+        sys.exit(f"error: finished rounds are not a contiguous prefix in {directory}")
+    return rounds
+
+
+def stopped(config, count, results):
+    return count == config["rounds"] or (
+        count >= config["min_rounds"] and not any(verdict(r).startswith("unclear") for r in results)
+    )
+
+
 def measure(directory):
-    """Measures rounds until every result is clear; runs on the claimed CPUs."""
+    """Measures the remaining rounds on the claimed CPUs, with the inherited run lock."""
+    lock = sys.stdin.fileno()
+    if not os.path.samestat(os.fstat(lock), (directory / ".ab.lock").stat()):
+        sys.exit("error: measure needs the run lock from 'ab run'")
+    lock_run(directory, lock)
     config = json.loads((directory / "ab.json").read_text())
-    relative = directory.relative_to(ROOT / "results/data")
-    for index in range(config["rounds"]):
+    rounds = completed(directory, config)
+    for index in range(len(rounds), config["rounds"]):
         name = f"round-{index + 1}"
-        with open(directory / f"{name}.log", "w") as log:
-            command = bench_command(config, ORDERS[index % len(ORDERS)], relative / name)
-            if subprocess.run(command, stdout=log, stderr=subprocess.STDOUT).returncode != 0:
-                sys.exit(f"error: measuring failed, see {directory / name}.log")
-        (directory / name / "done").touch()
-        results = analyze(config, finished_rounds(directory, config))
+        run_step(directory, config, name, ORDERS[index % len(ORDERS)], lock)
+        rounds.append(read_round(directory / name, config["methods"]))
+        results = analyze(config, rounds)
         print(
             f"ab: round {index + 1}: " + ", ".join(f"{r['name']}: {verdict(r)}" for r in results),
             file=sys.stderr,
             flush=True,
         )
-        if index + 1 >= config["min_rounds"] and not any(verdict(r).startswith("unclear") for r in results):
+        if stopped(config, len(rounds), results):
             break
+    return 0
 
 
-def run(args):
+def run_config(args):
     if not 2 <= args.min_rounds <= args.rounds <= MAX_ROUNDS:
         sys.exit(f"error: needs 2 <= --min-rounds <= --rounds <= {MAX_ROUNDS}")
     suites = args.suites or ([] if args.input else ["suites/quick.toml"])
@@ -338,6 +473,8 @@ def run(args):
     builds = bench.Resolver(fetch_from=args.fetch_from).resolve(
         [f"{args.tool}:{args.base}=base", f"{args.tool}:{args.candidate}=cand"], "ab"
     )
+    if len(builds) != 2 or [build.label for build in builds] != ["base", "cand"]:
+        sys.exit("error: give exactly one revision each for the base and candidate")
     commits = {
         "base": builds[0].commit,
         "cand": builds[1].commit,
@@ -345,11 +482,6 @@ def run(args):
     }
     # The commit is in the label, as a build directory keeps the CMake options of the first commit built in it.
     labels = {role: f"{role}-{commit[:12]}" for role, commit in commits.items()}
-    stamp = datetime.datetime.now().strftime("%Y-%m-%d-%H-%M-%S")
-    directory = ROOT / "results/data" / (args.output_dir or f"ab-{stamp}")
-    if directory.exists():
-        sys.exit(f"error: {directory} already exists")
-    directory.mkdir(parents=True)
     config = {
         "tool": args.tool,
         "commits": commits,
@@ -363,34 +495,78 @@ def run(args):
         "rounds": args.rounds,
         "min_rounds": args.min_rounds,
     }
-    (directory / "ab.json").write_text(json.dumps(config, indent=2) + "\n")
-    # Build before claiming the CPUs, so that the compilers may use all of the others.
-    print(
-        f"ab: building and trying one instance of each experiment (log: {directory}/build.log)",
-        file=sys.stderr,
-        flush=True,
-    )
-    with open(directory / "build.log", "w") as log:
-        command = bench_command(
-            config,
-            ORDERS[0],
-            directory.relative_to(ROOT / "results/data") / "build",
-            "--test-run",
-        )
-        if subprocess.run(command, stdout=log, stderr=subprocess.STDOUT).returncode != 0:
-            sys.exit(f"error: building failed, see {directory}/build.log")
-    memory = args.memory if args.memory is not None else args.jobs * (args.memout or 2)
-    claim = [
-        sys.executable,
-        str(ROOT / "scripts/cpu_slots.py"),
-        f"--cpus={args.jobs + 1}",
-        f"--memory={memory}",
-        "--",
-    ]
-    status = subprocess.run([*claim, sys.executable, __file__, "measure", str(directory)]).returncode
-    if status != 0:
-        sys.exit(status)
-    sys.exit(show(directory))
+    return config, builds[0].tool.is_git
+
+
+def run(args):
+    if args.resume and not args.output_dir:
+        sys.exit("error: --resume requires an explicit --output-dir")
+    data = (ROOT / "results/data").resolve()
+    stamp = datetime.datetime.now().strftime("%Y-%m-%d-%H-%M-%S")
+    directory = (data / (args.output_dir or f"ab-{stamp}")).resolve()
+    if directory == data or not directory.is_relative_to(data):
+        sys.exit("error: --output-dir must name a run under results/data")
+    if args.resume:
+        if not directory.is_dir():
+            sys.exit(f"error: no A/B run to resume at {directory}")
+    elif directory.exists():
+        sys.exit(f"error: {directory} already exists (use --resume to continue a matching run)")
+
+    config, is_git = run_config(args)
+    memory = args.memory if args.memory is not None else float(args.jobs * (args.memout or 2))
+    if not args.resume:
+        config["fingerprint"] = fingerprint(config, memory) if is_git else None
+        directory.mkdir(parents=True)
+
+    lock = os.open(directory / ".ab.lock", os.O_RDWR | os.O_CREAT, 0o666)
+    try:
+        lock_run(directory, lock)
+        manifest = directory / "ab.json"
+        if args.resume:
+            if not manifest.is_file():
+                sys.exit(f"error: no A/B provenance in {directory}; cannot resume")
+            saved = json.loads(manifest.read_text())
+            if not is_git or not isinstance(saved, dict) or not saved.get("fingerprint"):
+                sys.exit(f"error: no verifiable A/B provenance in {directory}; cannot resume")
+            expected = saved.pop("fingerprint")
+            changed = [key for key, value in config.items() if saved.get(key) != value]
+            if changed:
+                sys.exit(f"error: cannot resume: changed {', '.join(changed)}")
+            if fingerprint(config, memory) != expected:
+                sys.exit("error: cannot resume: planned inputs or settings have changed (including the harness)")
+            rounds = completed(directory, config)
+            if rounds:
+                results = analyze(config, rounds)
+                if stopped(config, len(rounds), results):
+                    return report(results, config, len(rounds))
+        else:
+            pending = directory / "ab.json.tmp"
+            pending.write_text(json.dumps(config, indent=2) + "\n")
+            pending.replace(manifest)
+
+        # Build before claiming the CPUs, so that the compilers may use all of the others.
+        if not (directory / "build" / "done").is_file():
+            print(
+                f"ab: building and trying one instance of each experiment (log: {directory}/build.log)",
+                file=sys.stderr,
+                flush=True,
+            )
+            run_step(directory, config, "build", ORDERS[0], lock, "--test-run")
+        claim = [
+            sys.executable,
+            str(ROOT / "scripts/cpu_slots.py"),
+            f"--cpus={args.jobs + 1}",
+            f"--memory={memory}",
+            "--",
+        ]
+        status = subprocess.run([*claim, sys.executable, __file__, "measure", str(directory)], stdin=lock).returncode
+        if status in (-signal.SIGINT, 130):
+            return 130
+        if status != 0:
+            sys.exit(f"error: A/B measurement did not complete (worker exit {status})")
+        return show(directory)
+    finally:
+        os.close(lock)
 
 
 def show(directory):
@@ -465,6 +641,11 @@ def main():
     sub.add_argument("--memout", type=int, help="per instance, in GB [the suite's]")
     sub.add_argument("--memory", type=float, help="GB to claim [--jobs times --memout, or times 2]")
     sub.add_argument("--output-dir", help="directory in results/data [ab-<timestamp>]")
+    sub.add_argument(
+        "--resume",
+        action="store_true",
+        help="continue a matching run named by --output-dir",
+    )
     for name, text in (
         ("report", "compare the finished rounds of a run again"),
         ("measure", argparse.SUPPRESS),
@@ -472,13 +653,26 @@ def main():
         sub = commands.add_parser(name, help=text)
         sub.add_argument("directory", type=lambda p: Path(p).resolve())
     args = parser.parse_args()
-    if args.command == "run":
-        run(args)
-    elif args.command == "measure":
-        measure(args.directory)
-    else:
-        sys.exit(show(args.directory))
+    try:
+        if args.command == "run":
+            return run(args)
+        if args.command == "measure":
+            return measure(args.directory)
+        return show(args.directory)
+    except KeyboardInterrupt:
+        return 130
+    except SystemExit as error:
+        if not isinstance(error.code, str):
+            raise
+        print(error.code, file=sys.stderr)
+        return EXECUTION_ERROR
+    except (OSError, ValueError, KeyError, csv.Error) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return EXECUTION_ERROR
+    except Exception:
+        traceback.print_exc()
+        return EXECUTION_ERROR
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
