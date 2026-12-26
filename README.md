@@ -363,6 +363,23 @@ scripts/cpu_slots.py --cpus 4 --memory 16 -- scripts/bench.py suites/nft-libs.to
 Builds started by such a run use only its CPUs, so build before claiming many
 slots for a long time, or claim more CPUs than `--jobs`.
 
+### Is a change faster?
+
+`just ab <base> <candidate>` answers this with one verdict per experiment:
+_faster_, _slower_, _no change_ (within `--threshold`, 2% by default) or
+_unclear_. It builds the base twice, and the second build is the control: it shows
+what the measurement makes of no change. All three run on every instance in
+rounds with rotating order, on claimed CPUs, until the 99% confidence intervals
+of the total time and of the geometric mean are clear, or `--rounds` is reached.
+Different answers, and instances that only the base finishes, are reported
+before any time.
+
+```shell
+just ab devel my-branch --fetch-from ~/projects/mata
+just ab HEAD^ HEAD suites/nft.toml --only nft-compose
+scripts/ab.py report results/data/ab-2026-12-26-01-00-00 # compare a run again
+```
+
 ## What is measured: programs
 
 An experiment's program is run on every instance (line) of its inputs, each
